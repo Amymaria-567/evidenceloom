@@ -644,7 +644,7 @@ function begin() {
       ...s.online.map(o => el("option", { value: o.id, disabled: !o.ready }, o.name + (o.ready ? ", free" : o.problem ? " (" + o.problem + ")" : " (needs a free key)"))), el("option", { value: "local" }, local));
     $("model").value = saved && [...$("model").options].some(o => o.value === saved && !o.disabled) ? saved : "auto";
     const say = () => { const v = $("model").value, used = v === "auto" ? ready : ready.filter(o => o.id === v);
-      $("status").textContent = used.length ? "Your question and the quoted source text are sent to the online model. " + used.map(o => o.data).join(" ") + " Don't include private details. If its free limit is reached, this computer writes the answer."
+      $("status").hidden = used.length > 0; $("status").textContent = used.length ? ""
         : "The answer is written on this computer. Your question goes only to the search services."; };
     $("model").onchange = () => { say(); try { localStorage.setItem("model", $("model").value); } catch { } };
     say(); }).catch(fail);

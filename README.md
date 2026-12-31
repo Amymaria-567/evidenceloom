@@ -56,8 +56,10 @@ and uses the local model when none of them answers. Create a free key and paste 
 | Google Gemini | https://aistudio.google.com/apikey | `gemini.txt` |
 | OpenRouter | https://openrouter.ai/settings/keys | `openrouter.txt` |
 
-- An online model receives your question and the quoted source text. On its free tier, Google may use them to improve
-  its products and people may read them. Choose the local model for anything private.
+- An online model receives your question and the quoted source text. Don't include private details, or choose the
+  local model for them. When a free limit is reached, the local model writes the answer.
+- Groq says it does not normally keep what you send. On the free tier, Google may use what you send to improve its
+  products, and people may read it. OpenRouter passes it to other companies, and some of those may train on it.
 - Stay on the free plans and add no payment card. With a card on the account, the same key can cost money.
 - Free limits are small and change. The model names are in `research_platform/online.py`.
 - Each report names the model that wrote it. The evaluation always uses the local model.
