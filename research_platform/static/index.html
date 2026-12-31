@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ivory">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EvidenceLoom</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d3f72'/%3E%3Cpath d='M10 10 22 13 14 23Z' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='10' cy='10' r='3.5'/%3E%3Ccircle cx='22' cy='13' r='3.5'/%3E%3Ccircle cx='14' cy='23' r='3.5'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root, [data-theme=ivory] {
+  color-scheme: light; --head: Georgia, "Times New Roman", serif;
+  --page: #f6f1e7; --surface: #fffdf8; --ink: #26221c; --ink-2: #6a6256; --line: #e4dccb; --axis: #b9ae98; --brand: #1f4d43; --brand-2: #cfe0da;
+  --accent: #1f6f5f; --good: #2b8a3e; --bad: #c4302b; --none: #9a917f; --good-ink: #1f6b2f; --bad-ink: #a32420;
+}
+[data-theme=clean] {
+  color-scheme: light; --head: system-ui, "Segoe UI", sans-serif;
+  --page: #f3f6fa; --surface: #ffffff; --ink: #172033; --ink-2: #5a6579; --line: #dfe5ee; --axis: #b4bfce; --brand: #1d3f72; --brand-2: #cfdbec;
+  --accent: #2563b8; --good: #1d8a3a; --bad: #cf3030; --none: #929cab; --good-ink: #14692b; --bad-ink: #ac2323;
+}
+[data-theme=midnight] {
+  color-scheme: dark; --head: system-ui, "Segoe UI", sans-serif;
+  --page: #0c1220; --surface: #151d2f; --ink: #e8edf7; --ink-2: #9ba8c0; --line: #283349; --axis: #46546f; --brand: #22345c; --brand-2: #c3d0e8;
+  --accent: #8ab4f8; --good: #3fbf62; --bad: #f0605d; --none: #7f8ba3; --good-ink: #6fd58a; --bad-ink: #ff9b98;
+}
+[data-theme=plum] {
+  color-scheme: dark; --head: Georgia, "Times New Roman", serif;
+  --page: #17111b; --surface: #221a28; --ink: #f2eaf4; --ink-2: #b3a3ba; --line: #392d41; --axis: #5e4d68; --brand: #5b2a5e; --brand-2: #e6cfe8;
+  --accent: #e3a6e6; --good: #45c069; --bad: #f4645f; --none: #8f8096; --good-ink: #76d892; --bad-ink: #ff9f9a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1160px; margin: 0 auto; padding: 28px 24px 80px; }
+.top { background: var(--brand); color: #fff; }
+.top div { max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.top strong { font-size: 1.2rem; letter-spacing: .01em; }
+.top label { margin-left: auto; color: var(--brand-2); font-size: .875rem; } .top select { padding: 4px 8px; margin-left: 6px; color: var(--ink); }
+h1, h2, .top strong, .stat b { font-family: var(--head); }
+.top span { color: var(--brand-2); font-size: .875rem; }
+h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 6px; text-wrap: balance; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 0 0 20px; }
+.stat { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.stat b { display: block; font-size: 1.7rem; line-height: 1.2; font-weight: 600; }
+.stat span { display: block; font-size: .875rem; } .stat small { color: var(--ink-2); }
+.pair { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.sides { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: center; }
+.sides blockquote { margin: 6px 0; color: var(--ink-2); font-size: .9rem; }
+.versus { color: var(--bad-ink); font-weight: 600; white-space: nowrap; }
+@media (max-width: 700px) { .sides { grid-template-columns: 1fr; } }
+.views { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.views button { padding: 5px 12px; font-size: .875rem; } .views button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+.modes { border: 0; padding: 0; margin: 4px 0 8px; display: flex; flex-wrap: wrap; gap: 6px 24px; } .modes legend { float: left; margin-right: 20px; }
+.modes input { flex: none; accent-color: var(--accent); }
+#live:not(:empty) { border-bottom: 1px solid var(--line); margin-bottom: 14px; padding-bottom: 6px; } #live blockquote { margin: 0 0 12px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; } .cards.five { grid-template-columns: repeat(5, 1fr); }
+@media (max-width: 1000px) { .cards.five { grid-template-columns: repeat(2, 1fr); } } @media (max-width: 760px) { .cards { grid-template-columns: repeat(2, 1fr); } } @media (max-width: 520px) { .cards, .cards.five { grid-template-columns: 1fr; } }
+.card { display: block; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+button.card:hover { border-color: var(--accent); }
+.card b { display: block; margin-bottom: 4px; } .card p { margin: 0; font-size: .9rem; color: var(--ink-2); }
+.step-no { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--brand); color: #fff; font-size: .85rem; font-weight: 600; margin-bottom: 8px; }
+.eyebrow { color: var(--accent); font-size: .8rem; font-weight: 600; }
+#home h2 { margin: 34px 0 4px; font-size: 1.3rem; } #home h2 + p { margin-bottom: 14px; }
+.facts { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 10px; font-size: .84rem; color: var(--ink-2); }
+.split { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; align-items: center; } @media (max-width: 800px) { .split { grid-template-columns: 1fr; } }
+footer { border-top: 1px solid var(--line); margin-top: 44px; padding-top: 16px; }
+.tablequote { margin: 8px 0; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--page); border-radius: 0 8px 8px 0; font-size: .92rem; }
+.tablequote td.used { outline: 2px solid var(--accent); outline-offset: -2px; font-weight: 700; }
+.net svg { width: 100%; height: auto; display: block; }
+h2 { font-size: 1.15rem; margin: 28px 0 8px; }
+p { margin: 0 0 12px; max-width: 72ch; }
+.muted { color: var(--ink-2); font-size: .875rem; }
+form { display: flex; gap: 8px; margin: 20px 0 8px; flex-wrap: wrap; }
+input, select, button { font: inherit; color: inherit; border: 1px solid var(--axis); border-radius: 8px; background: var(--surface); padding: 9px 12px; }
+input { flex: 1 1 320px; min-width: 0; }
+select { max-width: 100%; }
+button { cursor: pointer; }
+button.go { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; padding: 9px 22px; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 16px; }
+.log { margin: 0; padding: 0; list-style: none; font-size: .9rem; }
+.log li.note { display: block; }
+.log li:not(.note) { display: grid; grid-template-columns: 56px 110px 1fr; gap: 8px; padding: 3px 0; }
+.log span { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+[role=tablist] { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; overflow-x: auto; }
+[role=tab] { border: 0; background: none; border-radius: 0; padding: 8px 12px; color: var(--ink-2); border-bottom: 2px solid transparent; }
+[role=tab][aria-selected=true] { color: var(--ink); border-color: var(--accent); }
+.ref { border: 0; background: none; color: var(--accent); padding: 0 1px; font-size: .85em; }
+.tag { font-size: .78rem; border: 1px solid var(--axis); border-radius: 6px; padding: 0 6px; margin-left: 4px; white-space: nowrap; }
+.corroborated { color: var(--good-ink); } .contested, .weak { color: var(--bad-ink); }
+.trace { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; margin: 4px 0 16px; font-size: .92rem; }
+.trace blockquote { margin: 4px 0; color: var(--ink-2); }
+a { color: var(--accent); overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { color: var(--ink-2); font-weight: 500; }
+td.num { font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .85rem; color: var(--ink-2); margin-bottom: 8px; }
+.legend svg { vertical-align: -3px; margin-right: 5px; }
+.bar { display: flex; gap: 2px; height: 18px; margin: 4px 0 2px; }
+.bar i { display: block; border-radius: 3px; min-width: 4px; }
+.cover { margin-bottom: 16px; }
+svg text { font: 12px system-ui, "Segoe UI", sans-serif; fill: var(--ink); }
+svg .head { font-weight: 600; } svg .dim { opacity: .12; }
+svg [tabindex] { cursor: pointer; }
+#error { color: var(--bad-ink); }
+[hidden] { display: none !important; }
+</style>
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "ivory"; } catch {}</script>
+</head>
+<body>
+<header class="top"><div>
+  <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 8 24 12 13 25Z" fill="none" stroke="#fff" stroke-width="2"/><g fill="#fff"><circle cx="8" cy="8" r="4"/><circle cx="24" cy="12" r="4"/><circle cx="13" cy="25" r="4"/></g></svg>
+  <strong>EvidenceLoom</strong><span>Verified multi-agent research</span>
+  <label>Theme<select id="theme"><option value="ivory">Ivory (light)</option><option value="clean">Clean blue (light)</option><option value="midnight">Midnight (dark)</option><option value="plum">Plum (dark)</option></select></label>
+</div></header>
+<main>
+  <h1>What would you like to research?</h1>
+  <p class="muted">Five agents plan your question, search journals, IEEE and ACM papers, the web and Wikipedia, compare what the sources say, and write a report you can trace to the original sentences.</p>
+  <form id="ask">
+    <input id="question" aria-label="Research question" placeholder="Ask about any subject, for example: Did the printing press cause the Reformation?" minlength="8" maxlength="500" required>
+    <button class="go" id="go">Research</button>
+  </form>
+  <fieldset class="modes"><legend class="muted">How deep</legend>
+    <label><input type="radio" name="depth" value="quick" checked> <strong>Quick</strong> <span class="muted">short answer, about 1 minute</span></label>
+    <label><input type="radio" name="depth" value="deep"> <strong>Deep</strong> <span class="muted">full report, 10 minutes or more</span></label>
+  </fieldset>
+  <label class="muted">Language model: <select id="model"></select></label>
+  <p class="muted" id="status"></p>
+  <label class="muted">Earlier reports: <select id="history"><option value="">Choose one</option></select></label>
+  <p id="error" role="alert"></p>
+  <p id="off" class="panel" role="alert" hidden></p>
+  <section class="panel" id="progress" hidden><div id="live" aria-live="polite"></div><ol class="log" id="log"></ol><p><button type="button" id="cancel">Cancel</button></p></section>
+  <section id="home">
+    <h2>Try a question</h2><p class="muted">Choose one to put it in the box above, then press Research.</p>
+    <div class="cards" id="examples"></div>
+    <div id="recent"></div>
+    <div id="preview"></div>
+    <h2>How it works</h2><p class="muted">Five agents share one research graph, and an orchestrator sends them back to search again when Deep mode finds a gap.</p>
+    <div class="cards five">
+      <div class="card"><span class="step-no">1</span><b>Planning</b><p>Works out the subject and, in Deep mode, splits your question into smaller ones.</p></div>
+      <div class="card"><span class="step-no">2</span><b>Search</b><p>Asks several sources at the same time and picks out the sentences and table rows that matter.</p></div>
+      <div class="card"><span class="step-no">3</span><b>Verification</b><p>Compares claims from independent sources with BERT models, and marks agreement and contradiction.</p></div>
+      <div class="card"><span class="step-no">4</span><b>Synthesis</b><p>Writes the answer from the collected claims only, using the language model you choose.</p></div>
+      <div class="card"><span class="step-no">5</span><b>Citation</b><p>Ties every sentence to a quoted source, removes any without one, and builds the reference list.</p></div>
+    </div>
+    <h2>Where it looks</h2><p class="muted">The sources depend on the subject of your question.</p>
+    <div class="cards">
+      <div class="card"><b>Journal papers</b><p>Articles in every field, through OpenAlex.</p></div>
+      <div class="card"><b>IEEE and ACM</b><p>Journal and conference papers. Only the open abstract is read, with a link to the publisher.</p></div>
+      <div class="card"><b>Medicine and biology</b><p>Europe PMC, for health and life science questions.</p></div>
+      <div class="card"><b>arXiv</b><p>Preprints in physics, mathematics and computing.</p></div>
+      <div class="card"><b>Wikipedia and the web</b><p>Articles, and the web pages they cite.</p></div>
+      <div class="card"><b>News</b><p>Recent articles, for questions about current events.</p></div>
+    </div>
+  </section>
+  <section class="panel" id="result" hidden>
+    <p style="margin-bottom:14px"><button type="button" id="back">&larr; Home</button></p>
+    <p id="saved" class="muted" hidden>You asked this before, so this is the saved report. <button type="button" onclick="askAgain()">Search again</button></p>
+    <div class="stats" id="stats"></div>
+    <div role="tablist">
+      <button role="tab" id="t-report" aria-controls="report">Report</button>
+      <button role="tab" id="t-tables" aria-controls="tables">Tables</button>
+      <button role="tab" id="t-graph" aria-controls="graph">Knowledge graph</button>
+      <button role="tab" id="t-conflicts" aria-controls="conflicts">Contradictions</button>
+      <button role="tab" id="t-coverage" aria-controls="coverage">Coverage</button>
+      <button role="tab" id="t-claims" aria-controls="claims">All claims</button>
+      <button role="tab" id="t-steps" aria-controls="steps">Agent steps</button>
+    </div>
+    <div role="tabpanel" id="report" aria-labelledby="t-report"></div>
+    <div role="tabpanel" id="tables" aria-labelledby="t-tables" hidden></div>
+    <div role="tabpanel" id="graph" aria-labelledby="t-graph" hidden></div>
+    <div role="tabpanel" id="conflicts" aria-labelledby="t-conflicts" hidden></div>
+    <div role="tabpanel" id="coverage" aria-labelledby="t-coverage" hidden></div>
+    <div role="tabpanel" id="claims" aria-labelledby="t-claims" hidden></div>
+    <div role="tabpanel" id="steps" aria-labelledby="t-steps" hidden></div>
+  </section>
+  <footer class="muted">EvidenceLoom runs on this computer. Your question is sent to the search services above, and to an online language model only if you add a key for one. It can make mistakes, so check the quoted sentences before you rely on them.</footer>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+// All text goes in through textContent, because it comes from outside documents.
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k in e ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids.filter(k => k != null));
+  return e;
+}
+function svg(tag, props = {}, ...kids) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(props)) e.setAttribute(k, v);
+  e.append(...kids);
+  return e;
+}
+const STATUS = {
+  corroborated: { label: "Backed by 2 or more sources", color: "var(--good)", icon: "✓" },
+  contested: { label: "Contradicted by another source", color: "var(--bad)", icon: "✕" },
+  "single-source": { label: "Found in one source", color: "var(--none)", icon: "○" } };
+const KIND = { journals: "academic", ieee: "academic", acm: "academic", wikipedia: "encyclopedia", web: "web page", news: "news", openalex: "academic", europepmc: "academic", arxiv: "academic" };
+const cut = (s, n) => s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s;
+// Evidence is a quoted sentence, a figure's caption, or a table row with its column names. Cells the sentence uses are marked.
+function quote(c, used = []) {
+  const p = c.place;
+  if (!p) return el("blockquote", {}, "“" + c.quote + "”");
+  if (p.kind === "figure") return el("blockquote", {}, el("strong", {}, p.label + ", caption: "), "“" + p.caption + "”", el("div", { className: "muted" }, "Only the caption was read, not the picture."));
+  const cols = p.cells.map((v, i) => i).filter(i => p.cells[i] || p.columns[i]);
+  return el("div", { className: "tablequote" }, el("div", {}, el("strong", {}, p.label), p.caption ? ". " + p.caption : ""),
+    el("div", { className: "scroll" }, el("table", {}, el("tr", {}, ...cols.map(i => el("th", {}, p.columns[i]))),
+      el("tr", {}, ...cols.map(i => el("td", { className: used.includes(i) ? "used" : "" }, p.cells[i]))))),
+    el("div", { className: "muted" }, `Row ${p.row}, ${p.cells[0]}` + (used.length ? ". Used: " + used.map(i => p.columns[i] || "value").join(", ") : "")));
+}
+// Rows of one table together. rows: [{ row, cells, claim }], used: { claim id: [columns the sentence uses] }.
+function grid(t, rows, used, source) {
+  const cols = t.columns.map((v, i) => i).filter(i => t.columns[i] || rows.some(r => r.cells[i]));
+  return el("div", { className: "tablequote" }, el("div", {}, el("strong", {}, "▦ " + t.label), t.caption ? ". " + t.caption : ""),
+    el("div", { className: "scroll" }, el("table", {}, el("tr", {}, el("th", {}, "Row"), ...cols.map(i => el("th", {}, t.columns[i]))),
+      ...rows.map(r => el("tr", {}, el("td", { className: "muted" }, String(r.row)), ...cols.map(i => el("td", { className: (used[r.claim] ?? []).includes(i) ? "used" : "" }, r.cells[i])))))),
+    el("div", { className: "muted" }, "From ", link(source)));
+}
+// The table rows that a list of sentences cites, shown right under them.
+function citedTables(list) {
+  const groups = new Map(), used = {};
+  for (const s of list) for (const c of s.claims) {
+    const p = G.node[c].place;
+    if (p?.kind !== "table") continue;
+    used[c] = [...(used[c] ?? []), ...(s.cells?.[c] ?? [])];
+    const key = G.source[c] + p.label + p.caption;
+    if (!groups.has(key)) groups.set(key, { p, source: G.node[G.source[c]], rows: [] });
+    const g = groups.get(key);
+    if (!g.rows.some(r => r.claim === c)) g.rows.push({ row: p.row, cells: p.cells, claim: c });
+  }
+  return groups.size ? [el("p", { className: "muted", style: "margin:10px 0 0" }, "This answer uses numbers from a table. The cells it uses are outlined."), ...[...groups.values()].map(g => grid(g.p, g.rows.sort((a, b) => a.row - b.row), used, g.source))] : [];
+}
+function drawTables(run) {
+  const said = [...run.report.summary, ...run.report.sections.flatMap(s => s.sentences)], used = {};
+  for (const s of said) for (const [c, cells] of Object.entries(s.cells ?? {})) used[c] = [...(used[c] ?? []), ...cells];
+  const cited = new Set(said.flatMap(s => s.claims));
+  // Reports made before this tab existed keep only the rows that became claims.
+  const list = run.tables ?? run.graph.nodes.filter(n => n.kind === "claim" && n.place).map(n => ({ source: G.source[n.id], ...n.place, rows: [{ row: n.place.row, cells: n.place.cells, claim: n.id }] }));
+  const uses = t => t.rows.some(r => cited.has(r.claim)), order = [...list].sort((a, b) => uses(b) - uses(a));
+  $("t-tables").textContent = `Tables (${order.length})`;
+  $("tables").replaceChildren(...(order.length ? [el("p", { className: "muted" }, "The tables and figure captions found for this question, with the rows that fit it best. Pictures of charts are not read."),
+    ...order.map(t => el("div", {}, el("span", { className: "tag" + (uses(t) ? " corroborated" : "") }, uses(t) ? "✓ Used in the answer" : "Found, but not used in the answer"),
+      t.kind === "figure" ? el("blockquote", {}, el("strong", {}, t.label + ", caption: "), "“" + t.caption + "”", el("div", { className: "muted" }, "From ", link(G.node[t.source])))
+        : grid(t, [...t.rows].sort((a, b) => a.row - b.row), used, G.node[t.source])))]
+    : [el("p", {}, "No table that fits this question was found in its sources. Questions about amounts, such as emissions, prices or populations, find tables most often.")]));
+}
+const link = s => /^https?:\/\//.test(s.url) ? el("a", { href: s.url, target: "_blank", rel: "noreferrer" }, s.title) : s.title;
+
+$("theme").value = document.documentElement.dataset.theme;
+$("theme").onchange = e => { document.documentElement.dataset.theme = e.target.value; try { localStorage.setItem("theme", e.target.value); } catch {} };
+
+let G;
+function index(run) {
+  G = { node: {}, source: {}, answers: {}, links: [] };
+  for (const n of run.graph.nodes) G.node[n.id] = n;
+  for (const e of run.graph.edges) {
+    if (e.kind === "extracted_from") G.source[e.from] = e.to;
+    if (e.kind === "answers") (G.answers[e.to] ??= []).push(e.from);
+    if (e.kind === "corroborates" || e.kind === "contradicts") G.links.push(e);
+  }
+}
+const linked = (c, kind) => G.links.filter(l => l.kind === kind && (l.from === c || l.to === c)).map(l => l.from === c ? l.to : l.from);
+const badge = status => el("span", { className: "tag " + status }, STATUS[status].icon + " " + STATUS[status].label);
+
+function trace(ids, cells = {}) {
+  return el("div", { className: "trace" }, ...ids.flatMap(id => {
+    const c = G.node[id], s = G.node[G.source[id]];
+    const other = (kind, word) => linked(id, kind).map(o => el("div", { className: "muted" }, word + " ", link(G.node[G.source[o]]), ": " + G.node[o].text));
+    return [el("div", {}, el("strong", {}, id + " "), c.text, badge(c.status), el("span", { className: "muted" }, " confidence " + c.confidence.toFixed(2))),
+      quote(c, cells[id]), el("div", { className: "muted" }, "From ", link(s), ` (${KIND[s.provider] ?? s.provider}${s.year ? ", " + s.year : ""})`),
+      ...other("corroborates", "Agrees with"), ...other("contradicts", "Conflicts with"), el("br")];
+  }));
+}
+
+function sentences(list) {
+  const box = el("div"), p = el("p"), slot = el("div");
+  let open = null;
+  for (const s of list) {
+    const toggle = () => { slot.replaceChildren(); open = open === s ? null : s; if (open) slot.append(trace(s.claims, s.cells)); };
+    p.append(s.text + " ", el("button", { className: "ref", type: "button", title: "Show the evidence", onclick: toggle }, s.refs.map(r => `[${r}]`).join("")),
+      s.claims.some(c => G.node[c].place) ? el("span", { className: "tag" }, G.node[s.claims.find(c => G.node[c].place)].place.kind === "table" ? "▦ table" : "▦ figure caption") : "",
+      s.contested ? el("span", { className: "tag contested" }, "✕ contested") : "", s.supported ? "" : el("span", { className: "tag weak" }, "! weak support"), " ");
+  }
+  box.append(p, slot, ...citedTables(list));
+  return box;
+}
+
+// Traceability rate: of all sentences the writing agent drafted, the share that cite at least one claim.
+// Every claim holds a word-for-word quote from its source. Sentences without a citation are removed from the report.
+function drawStats(run) {
+  const r = run.report, kept = [...r.summary, ...r.sections.flatMap(s => s.sentences)], all = kept.length + r.removed.length;
+  const backed = kept.filter(s => s.supported).length, clash = G.links.filter(l => l.kind === "contradicts").length;
+  const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "–", nodes = k => run.graph.nodes.filter(n => n.kind === k);
+  const stat = (value, name, how) => el("div", { className: "stat" }, el("b", {}, value), el("span", {}, name), el("small", {}, how));
+  $("stats").replaceChildren(
+    stat(pct(kept.length, all), "Traceability rate", `${kept.length} of ${all} sentences written lead to a quoted source sentence`),
+    stat(pct(backed, all), "Checked support", `${backed} of ${all} also passed the automatic meaning check`),
+    stat(String(clash), clash === 1 ? "Contradiction" : "Contradictions", "pairs of claims flagged as conflicting"),
+    stat(String(G.links.length - clash), G.links.length - clash === 1 ? "Agreement" : "Agreements", "pairs of claims from independent sources"),
+    stat(String(r.references.length), "Sources cited", `of ${nodes("source").length} found, giving ${nodes("claim").length} claims`));
+}
+
+function drawConflicts(run) {
+  const list = G.links.filter(l => l.kind === "contradicts").sort((a, b) => b.probability - a.probability);
+  $("t-conflicts").textContent = `Contradictions (${list.length})`;
+  const side = id => { const c = G.node[id], s = G.node[G.source[id]];
+    return el("div", {}, el("strong", {}, id + " "), c.text, quote(c), el("div", { className: "muted" }, "From ", link(s), s.year ? ` (${s.year})` : "")); };
+  $("conflicts").replaceChildren(...(list.length ? [
+    el("p", { className: "muted" }, "These pairs were flagged automatically and can be wrong. In our test on SciFact, 77% of the contradictions flagged were real, so read both sentences before relying on one."),
+    ...list.map(l => el("div", { className: "pair" }, el("div", { className: "sides" }, side(l.from), el("div", { className: "versus" }, "✕ conflicts with"), side(l.to)),
+      el("div", { className: "muted" }, `Contradiction score ${l.probability.toFixed(2)}, similarity of topic ${l.similarity.toFixed(2)}`)))]
+    : [el("p", {}, "No contradictions were found between the sources in this report. The check can miss some.")]));
+}
+
+function drawReport(run) {
+  const r = run.report, box = $("report");
+  box.replaceChildren(el("h2", { style: "margin-top:0" }, run.query));
+  if (!r.sections.length && !r.summary.length) { box.append(el("p", {}, "No relevant evidence was found for this question. Try wording it differently.")); return; }
+  if (run.mode !== "llm") box.append(el("p", { className: "muted" }, "Written in rule-based mode, without the language model. Sentences are quoted from the sources."));
+  box.append(sentences(r.summary));
+  for (const s of r.sections) box.append(el("h2", {}, s.heading), sentences(s.sentences));
+  if (r.evidence?.length) box.append(el("h2", {}, "What the sources say"), el("p", { className: "muted" }, "The exact sentences, table rows and figure captions the answer was written from."),
+    ...r.evidence.map(id => el("div", { style: "margin:0 0 16px" }, quote(G.node[id]), badge(G.node[id].status), el("div", { className: "muted" }, "From ", link(G.node[G.source[id]])))));
+  const entry = s => el("li", {}, (s.by ?? `${s.authors} (${s.year ?? "n.d."})`) + ". ", link(s), s.venue ? ". " : "",
+    s.venue ? el("em", {}, s.venue) : "", s.doi ? `. doi:${s.doi}` : "", s.paper ? el("span", { className: "tag" }, s.paper === "journal" ? "Journal paper" : "Conference paper") : "",
+    s.abstract_only ? el("span", { className: "tag" }, "Abstract only") : s.opened ? el("span", { className: "tag" }, "Abstract, tables and captions") : "",
+    s.doi ? el("span", {}, " ", link({ url: "https://doi.org/" + s.doi, title: "Open on the publisher's site" })) : "");
+  box.append(el("h2", {}, "References"), el("ol", {}, ...r.references.map(entry)));
+  if (r.further_reading) {
+    if (!r.references.some(s => s.paper)) box.append(el("p", { className: "muted" }, "No journal or conference paper is cited in this report."));
+    if (r.further_reading.length) box.append(el("h2", {}, "More papers on this topic"),
+      el("p", { className: "muted" }, "Found by the search, but not cited above."), el("ul", {}, ...r.further_reading.map(entry)));
+  }
+  if (run.model) box.append(el("p", { className: "muted" }, `Written with ${run.model.replace(/\.gguf$/, "")} (${run.service ?? "this computer"}).`));
+  box.append(el("p", {}, el("a", { href: `/api/runs/${run.id}/report.md`, download: "report.md" }, "Download as Markdown")));
+}
+
+// A network of the question, its sub-questions, the claims and their sources, placed by simulated forces.
+function network(run) {
+  const claims = run.graph.nodes.filter(n => n.kind === "claim"), subs = run.graph.nodes.filter(n => n.kind === "subquestion");
+  const own = q => q.text === run.query ? "Q" : q.id;      // the question itself is also searched, and is drawn once
+  if (!claims.length) return el("p", {}, "There are no claims to show.");
+  const N = {}, E = [], put = (id, kind, x, y, r) => N[id] = { id, kind, x, y, r, vx: 0, vy: 0 };
+  put("Q", "question", 0, 0, 90);
+  subs.filter(q => own(q) !== "Q").forEach((q, i) => { const a = 2 * Math.PI * i / Math.max(1, subs.length - 1) - 1.57; put(q.id, "sub", 260 * Math.cos(a), 200 * Math.sin(a), 88); E.push(["Q", q.id, "part"]); });
+  const srcs = [...new Set(claims.map(c => G.source[c.id]))];
+  claims.forEach((c, i) => { const q = N[own(subs.find(q => (G.answers[q.id] ?? []).includes(c.id)))], a = i * 2.4;
+    put(c.id, "claim", q.x * 1.6 + 170 * Math.cos(a), q.y * 1.6 + 170 * Math.sin(a), 20);
+    for (const s of subs) if ((G.answers[s.id] ?? []).includes(c.id)) E.push([own(s), c.id, "answers"]); });
+  srcs.forEach(s => { const mine = claims.filter(c => G.source[c.id] === s).map(c => N[c.id]), m = k => mine.reduce((t, n) => t + n[k], 0) / mine.length;
+    put(s, "source", m("x") * 1.5 + 5, m("y") * 1.5 + 5, 62); mine.forEach(c => E.push([c.id, s, "from"])); });
+  G.links.forEach(l => E.push([l.from, l.to, l.kind, l]));
+  const V = Object.values(N), LEN = { part: 230, answers: 150, from: 95, corroborates: 110, contradicts: 140 };
+  for (let t = 0; t < 500; t++) {
+    const cool = 1 - t / 500;
+    for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) {
+      const a = V[i], b = V[j], dx = (b.x - a.x) || .1, dy = (b.y - a.y) || .1, d = Math.hypot(dx, dy), near = a.r + b.r + 8;
+      const f = 5200 / (d * d) + (d < near ? (near - d) * .25 : 0);
+      a.vx -= f * dx / d; a.vy -= f * dy / d; b.vx += f * dx / d; b.vy += f * dy / d;
+    }
+    for (const [a, b, k] of E) { const p = N[a], q = N[b], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1, f = (d - LEN[k]) * .04;
+      p.vx += f * dx / d; p.vy += f * dy / d; q.vx -= f * dx / d; q.vy -= f * dy / d; }
+    for (const n of V) { n.vx -= n.x * .003; n.vy -= n.y * .009; const v = Math.hypot(n.vx, n.vy), k = Math.min(1, 24 * cool / (v || 1)); n.x += n.vx * k; n.y += n.vy * k; n.vx *= .55; n.vy *= .55; }
+    N.Q.x = N.Q.y = 0;
+  }
+  for (let t = 0; t < 150; t++) for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) {     // clear the last overlaps
+    const a = V[i], b = V[j], dx = (b.x - a.x) || .1, dy = (b.y - a.y) || .1, d = Math.hypot(dx, dy), gap = a.r + b.r - d;
+    if (gap > 0) { const k = gap / d / (i ? 2 : 1); b.x += dx * k; b.y += dy * k; if (i) { a.x -= dx * k; a.y -= dy * k; } }
+  }
+  const xs = V.map(n => n.x), ys = V.map(n => n.y), L = Math.min(...xs) - 95, T = Math.min(...ys) - 45, W = Math.max(...xs) + 95 - L, H = Math.max(...ys) + 50 - T;
+  const root = svg("svg", { viewBox: `${L} ${T} ${W} ${H}`, role: "group", "aria-label": "Knowledge graph of the question, sub-questions, claims and sources" });
+  const all = [], detail = el("div"), EDGE = { part: ["var(--axis)", 1.5], answers: ["var(--line)", 1.2], from: ["var(--axis)", 1], corroborates: ["var(--good)", 2.5], contradicts: ["var(--bad)", 2.5] };
+  for (const [a, b, k, l] of E) {
+    const e = svg("line", { x1: N[a].x, y1: N[a].y, x2: N[b].x, y2: N[b].y, stroke: EDGE[k][0], "stroke-width": EDGE[k][1], "stroke-dasharray": k === "contradicts" ? "7 4" : "none" });
+    if (l) e.append(svg("title", {}, `${a} ${k === "contradicts" ? "conflicts with" : "agrees with"} ${b} (${l.probability.toFixed(2)})`));
+    root.append(e); all.push([e, [a, b], k]);
+  }
+  const focus = id => { const near = new Set([id]); for (const [, ids] of all) if (ids.length > 1 && ids.includes(id)) ids.forEach(i => near.add(i));
+    for (const [e, ids] of all) e.classList.toggle("dim", id != null && !(ids.length > 1 ? ids.includes(id) : near.has(ids[0]))); };
+  const lines = (text, width, most) => { const out = [""]; for (const w of text.split(/\s+/)) (out.at(-1) + " " + w).trim().length > width && out.at(-1) ? out.push(w) : out[out.length - 1] = (out.at(-1) + " " + w).trim();
+    return out.length > most ? [...out.slice(0, most - 1), cut(out.slice(most - 1).join(" "), width)] : out; };
+  const words = (ls, y, extra) => ls.map((s, i) => svg("text", { x: 0, y: y + 13 * i, "text-anchor": "middle", ...extra }, s));
+  for (const n of V) {
+    const d = G.node[n.id], g = svg("g", { transform: `translate(${n.x} ${n.y})`, tabindex: 0, role: "button" }), name = d.text ?? d.title ?? run.query;
+    if (n.kind === "question" || n.kind === "sub") {
+      const ls = lines(n.kind === "sub" ? n.id.replace("SQ", "Q") + ". " + name : run.query, 24, 3), h = 13 * ls.length + 14, q = n.kind === "question";
+      g.append(svg("rect", { x: -82, y: -h / 2, width: 164, height: h, rx: q ? 12 : 6, fill: q ? "var(--brand)" : "var(--surface)", stroke: q ? "var(--brand)" : "var(--accent)", "stroke-width": 1.5 }),
+        ...words(ls, -h / 2 + 18, q ? { style: "fill:#fff;font-weight:600" } : { style: "font-weight:600" }));
+    } else if (n.kind === "claim") {
+      const st = STATUS[d.status];
+      g.append(d.place ? svg("rect", { x: -14, y: -12, width: 28, height: 24, rx: 3, fill: "var(--surface)", stroke: st.color, "stroke-width": 3 }) : svg("circle", { r: 13, fill: "var(--surface)", stroke: st.color, "stroke-width": 3 }), svg("text", { y: 4, "text-anchor": "middle", style: "font-size:10px" }, n.id), svg("text", { x: 15, y: -8, style: `font-weight:700;fill:${st.color}` }, st.icon));
+    } else {
+      g.append(svg("rect", { x: -6, y: -6, width: 12, height: 12, rx: 2, fill: "var(--accent)" }), ...words(lines(d.title, 24, 2), 20, { style: "font-size:10.5px;fill:var(--ink-2)" }));
+    }
+    g.setAttribute("aria-label", (n.kind === "claim" ? STATUS[d.status].label + ": " : "") + name); g.append(svg("title", {}, name));
+    const show = () => detail.replaceChildren(n.kind === "claim" ? trace([n.id]) : n.kind === "source" ? trace(claims.filter(c => G.source[c.id] === n.id).map(c => c.id)) : el("p", {}, el("strong", {}, name)));
+    g.onmouseenter = g.onfocus = () => focus(n.id); g.onmouseleave = g.onblur = () => only(filter); g.onclick = show;
+    g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(); } };
+    root.append(g); all.push([g, [n.id], n.kind]);
+  }
+  let filter = null;
+  const only = kind => { filter = kind; const keep = new Set(all.filter(x => x[2] === kind).flatMap(x => x[1])); for (const c of [...keep]) if (G.source[c]) keep.add(G.source[c]);
+    for (const [e, ids, k] of all) e.classList.toggle("dim", kind != null && !(ids.length > 1 ? k === kind || (k === "from" && keep.has(ids[0])) : keep.has(ids[0]))); };
+  const views = el("div", { className: "views" }), button = (label, kind) => { const b = el("button", { type: "button", "aria-pressed": kind == null }, label);
+    b.onclick = () => { for (const x of views.children) x.setAttribute("aria-pressed", x === b); only(kind); }; return b; };
+  const count = k => G.links.filter(l => l.kind === k).length;
+  views.append(button("Everything", null), button(`Contradictions (${count("contradicts")})`, "contradicts"), button(`Agreements (${count("corroborates")})`, "corroborates"));
+  const key = (mark, text) => el("span", {}, svg("svg", { width: 22, height: 14 }, mark), text), line = (color, dash) => svg("path", { d: "M1,7 H21", stroke: color, "stroke-width": 2.5, "stroke-dasharray": dash });
+  return el("div", {}, el("p", { className: "muted" }, "Your question links to its sub-questions, then to numbered claims, then to the sources they come from. Select a claim or source to read the evidence."), views,
+    el("div", { className: "legend" }, ...Object.values(STATUS).map(s => key(svg("circle", { cx: 11, cy: 7, r: 5, fill: "none", stroke: s.color, "stroke-width": 2.5 }), s.icon + " " + s.label)),
+      key(svg("rect", { x: 6, y: 2, width: 10, height: 10, rx: 2, fill: "var(--accent)" }), "Source"), key(svg("rect", { x: 4, y: 1, width: 14, height: 12, rx: 2, fill: "none", stroke: "var(--none)", "stroke-width": 2.5 }), "Claim from a table or figure"), key(line("var(--good)", "none"), "Claims agree"), key(line("var(--bad)", "7 4"), "Claims conflict")),
+    el("div", { className: "net" }, root), detail);
+}
+
+function drawGraph(run) {
+  drawList(run);
+  const list = el("details", { style: "margin-top:20px" }, el("summary", {}, "Show the same evidence as a list"), ...$("graph").childNodes);
+  $("graph").replaceChildren(network(run), list);
+}
+
+function drawList(run) {
+  const box = $("graph"), W = 1000, ROW = 26, claimX = 400, srcX = 300;
+  const sub = run.graph.nodes.filter(n => n.kind === "subquestion");
+  const y = {}, order = [], heads = [];
+  let row = 30;
+  for (const q of sub) {
+    const mine = (G.answers[q.id] ?? []).filter(c => !(c in y));
+    if (!mine.length) continue;
+    heads.push([q, row]); row += ROW;
+    for (const c of mine) { y[c] = row; order.push(c); row += ROW; }
+    row += 14;
+  }
+  if (!order.length) { box.replaceChildren(el("p", {}, "There are no claims to show.")); return; }
+  const srcs = [...new Set(order.map(c => G.source[c]))], step = Math.max(ROW, (row - 40) / srcs.length), sy = {};
+  srcs.forEach((s, i) => sy[s] = 40 + step * i);
+  const H = Math.max(row, 40 + step * srcs.length) + 10;
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "group", "aria-label": "Sources, claims, and the links between claims" });
+  const edges = svg("g", { fill: "none" }), marks = svg("g");
+  const all = [];
+  const add = (parent, e, ids) => { parent.append(e); all.push([e, ids]); return e; };
+  for (const c of order) {
+    const s = G.source[c];
+    add(edges, svg("path", { d: `M${srcX},${sy[s]} C${srcX + 50},${sy[s]} ${claimX - 50},${y[c]} ${claimX - 8},${y[c]}`, stroke: "var(--axis)" }), [c, s]);
+  }
+  for (const l of G.links) {
+    const a = y[l.from], b = y[l.to], bow = Math.min(120, 24 + Math.abs(a - b) * .35), bad = l.kind === "contradicts";
+    if (a == null || b == null) continue;
+    const e = add(edges, svg("path", { d: `M${W - 150},${a} C${W - 150 + bow},${a} ${W - 150 + bow},${b} ${W - 150},${b}`, "stroke-width": 2,
+      stroke: bad ? "var(--bad)" : "var(--good)", "stroke-dasharray": bad ? "6 4" : "none" }), [l.from, l.to]);
+    e.append(svg("title", {}, `${l.from} ${bad ? "conflicts with" : "agrees with"} ${l.to} (${l.probability.toFixed(2)})`));
+  }
+  const detail = el("div");
+  const focus = id => {
+    const near = new Set([id]);
+    for (const [, ids] of all) if (ids.length > 1 && ids.includes(id)) ids.forEach(i => near.add(i));
+    for (const [e, ids] of all) e.classList.toggle("dim", id != null && !(ids.length > 1 ? ids.includes(id) : near.has(ids[0])));
+  };
+  const act = (g, id, show) => {
+    g.onmouseenter = g.onfocus = () => focus(id); g.onmouseleave = g.onblur = () => focus(null);
+    g.onclick = show; g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(); } };
+  };
+  for (const s of srcs) {
+    const n = G.node[s], g = svg("g", { tabindex: 0, role: "button", "aria-label": "Source: " + n.title },
+      svg("rect", { x: 0, y: sy[s] - 12, width: srcX, height: 24, fill: "transparent" }),
+      svg("text", { x: srcX - 14, y: sy[s] + 4, "text-anchor": "end" }, cut(n.title, 44)),
+      svg("rect", { x: srcX - 8, y: sy[s] - 4, width: 8, height: 8, rx: 2, fill: "var(--accent)" }), svg("title", {}, `${n.title} (${n.provider})`));
+    add(marks, g, [s]);
+    act(g, s, () => detail.replaceChildren(trace(order.filter(c => G.source[c] === s))));
+  }
+  for (const [q, at] of heads) marks.append(svg("text", { x: claimX - 6, y: at + 4, class: "head" }, cut(q.text, 80), svg("title", {}, q.text)));
+  for (const c of order) {
+    const n = G.node[c], st = STATUS[n.status], g = svg("g", { tabindex: 0, role: "button", "aria-label": `${st.label}: ${n.text}` },
+      svg("rect", { x: claimX - 10, y: y[c] - 12, width: W - 160 - claimX, height: 24, fill: "transparent" }),
+      svg("circle", { cx: claimX, cy: y[c], r: 5, fill: st.color }),
+      svg("text", { x: claimX + 12, y: y[c] + 4 }, st.icon + " " + cut(n.text, 72)), svg("title", {}, n.text));
+    add(marks, g, [c]);
+    act(g, c, () => detail.replaceChildren(trace([c])));
+  }
+  root.append(edges, marks);
+  const key = (mark, text) => el("span", {}, svg("svg", { width: 22, height: 14 }, mark), text);
+  const line = (color, dash) => svg("path", { d: "M1,7 H21", stroke: color, "stroke-width": 2, "stroke-dasharray": dash });
+  box.replaceChildren(
+    el("p", { className: "muted" }, "Sources are on the left and their claims on the right, grouped by sub-question. Select a source or claim to see its evidence."),
+    el("div", { className: "legend" }, ...Object.values(STATUS).map(s => key(svg("circle", { cx: 11, cy: 7, r: 5, fill: s.color }), s.icon + " " + s.label)),
+      key(line("var(--good)", "none"), "Claims agree"), key(line("var(--bad)", "6 4"), "Claims conflict")),
+    el("div", { className: "scroll" }, root), detail);
+}
+
+function drawCoverage(run) {
+  const rows = run.graph.nodes.filter(n => n.kind === "subquestion").map(q => {
+    const claims = G.answers[q.id] ?? [], count = k => claims.filter(c => G.node[c].status === k).length;
+    return { q, total: claims.length, sources: new Set(claims.map(c => G.source[c])).size, parts: Object.keys(STATUS).map(k => [k, count(k)]) };
+  });
+  const most = Math.max(1, ...rows.map(r => r.total));
+  $("coverage").replaceChildren(
+    el("p", { className: "muted" }, "How many claims were found for each sub-question, and how well they are backed."),
+    ...rows.map(r => el("div", { className: "cover" }, el("strong", {}, r.q.text),
+      el("div", { className: "bar" }, ...r.parts.filter(p => p[1]).map(([k, n]) => el("i", { style: `width:${100 * n / most}%;background:${STATUS[k].color}`, title: `${STATUS[k].label}: ${n}` }))),
+      el("div", { className: "muted" }, `${r.total} claims from ${r.sources} sources. ` + r.parts.map(([k, n]) => `${STATUS[k].icon} ${STATUS[k].label}: ${n}`).join("   ")))),
+    el("h2", {}, "Search rounds"),
+    el("div", { className: "scroll" }, el("table", {}, el("tr", {}, ...["Round", "Sources", "Claims", "Agreements", "Conflicts", "Gaps left"].map(h => el("th", {}, h))),
+      ...run.rounds.map(r => el("tr", {}, ...[r.round, r.sources, r.claims, r.corroborates, r.contradicts, Object.keys(r.gaps).length].map(v => el("td", { className: "num" }, String(v))))))));
+}
+
+function drawClaims(run) {
+  $("claims").replaceChildren(el("div", { className: "scroll" }, el("table", {},
+    el("tr", {}, ...["Claim", "Status", "Confidence", "Source"].map(h => el("th", {}, h))),
+    ...run.graph.nodes.filter(n => n.kind === "claim").sort((a, b) => b.confidence - a.confidence).map(c => el("tr", {},
+      el("td", {}, c.text), el("td", {}, badge(c.status)), el("td", { className: "num" }, c.confidence.toFixed(2)), el("td", {}, link(G.node[G.source[c.id]])))))));
+}
+
+// Quick mode shows the best source sentences first, then the answer as it is written.
+function live(p) {
+  if (!p.evidence) return;
+  $("live").replaceChildren(p.text ? el("p", {}, el("strong", {}, p.checking ? "Answer, now being checked against its sources: " : "Answer, being written: "), p.text) : el("p", {}, el("strong", {}, "What the best sources say"), " (the written answer follows)"),
+    ...p.evidence.map(e => el("div", {}, quote(e), el("div", { className: "muted" }, "From ", link(e), e.year ? ` (${e.year})` : ""))));
+}
+const steps = events => events.map(e => el("li", {}, el("span", {}, e.t.toFixed(0) + " s"), el("strong", {}, e.agent), e.message));
+function tab(name) {
+  for (const t of document.querySelectorAll("[role=tab]")) {
+    const on = t.getAttribute("aria-controls") === name;
+    t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; $(t.getAttribute("aria-controls")).hidden = !on;
+  }
+}
+document.querySelector("[role=tablist]").addEventListener("click", e => { if (e.target.role === "tab" || e.target.getAttribute("role") === "tab") tab(e.target.getAttribute("aria-controls")); });
+document.querySelector("[role=tablist]").addEventListener("keydown", e => {
+  const tabs = [...document.querySelectorAll("[role=tab]")], move = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (move) { const t = tabs[(tabs.indexOf(document.activeElement) + move + tabs.length) % tabs.length]; tab(t.getAttribute("aria-controls")); t.focus(); }
+});
+
+// While the server cannot be reached, say so and try again every 3 seconds. Resolves when it is back.
+let back;
+function online() {
+  return back ??= (async () => {
+    $("off").replaceChildren(el("strong", {}, "EvidenceLoom isn't running right now. "), "This page will reconnect by itself. If it was closed on this computer, double-click “Start platform” in the project folder.");
+    $("off").hidden = false; $("error").textContent = "";
+    for (;;) {
+      await new Promise(r => setTimeout(r, 3000));
+      try { if ((await fetch("/api/status")).ok) break; } catch { }
+    }
+    $("off").hidden = true; back = null;
+    begin();
+  })();
+}
+async function api(path, options) {
+  let r;
+  try { r = await fetch(path, options); } catch { online(); throw Object.assign(new Error("EvidenceLoom isn't running right now."), { off: true }); }
+  if (!r.ok) throw Object.assign(new Error((await r.json().catch(() => ({}))).detail?.toString() || `Request failed (${r.status})`), { status: r.status });
+  return r.json();
+}
+async function show(id, saved) {
+  const run = await api("/api/runs/" + id);
+  index(run); drawStats(run); drawReport(run); drawTables(run); drawGraph(run); drawConflicts(run); drawCoverage(run); drawClaims(run);
+  $("steps").replaceChildren(el("ol", { className: "log" }, ...steps(run.events)));
+  $("result").hidden = false; $("home").hidden = true; tab("report");
+  $("saved").hidden = !saved;
+}
+async function askAgain() { $("ask").dataset.fresh = "1"; $("ask").requestSubmit(); }
+const EXAMPLES = [["History", "Did the printing press cause the Protestant Reformation?"], ["Technology", "How can hallucinations in large language models be detected?"],
+  ["Economics", "Does raising the minimum wage reduce employment?"], ["Health", "Does moderate alcohol consumption reduce the risk of heart disease?"],
+  ["Answer from a table", "How much carbon dioxide does coal power emit per kWh compared with wind power?"], ["Everyday life", "Does listening to music help people study?"]];
+$("examples").append(...EXAMPLES.map(([subject, q]) => el("button", { type: "button", className: "card", onclick: () => { $("question").value = q; $("question").focus(); scrollTo(0, 0); } },
+  el("span", { className: "eyebrow" }, subject), el("b", { style: "margin:4px 0 0;font-weight:500" }, q))));
+function goHome() { $("result").hidden = true; $("home").hidden = false; $("history").value = ""; scrollTo(0, 0); }
+$("back").onclick = goHome;
+// Cards for earlier reports, and the knowledge graph of the latest one that has contradictions.
+let previewed;
+async function drawHome(all) {
+  const seen = new Set(), runs = all.filter(r => !seen.has(r.query.toLowerCase()) && seen.add(r.query.toLowerCase()));     // the latest report on each question
+  const open = r => show(r.id).then(() => $("result").scrollIntoView()).catch(fail);
+  // Six cards, one of which is always a report that uses a table.
+  const cards = runs.slice(0, 6), table = runs.find(r => r.tables);
+  if (table && !cards.includes(table)) cards[5] = table;
+  $("recent").replaceChildren(...(runs.length ? [el("h2", {}, "Earlier reports"), el("p", { className: "muted" }, "Open one to read it with its evidence."),
+    el("div", { className: "cards" }, ...cards.map(r => el("button", { type: "button", className: "card", onclick: () => open(r) }, el("b", {}, cut(r.query, 110)),
+      el("div", { className: "facts" }, el("span", {}, r.written ? Math.round(100 * r.cited / r.written) + "% traceable" : "No answer found"), el("span", {}, r.sources + " sources"),
+        el("span", {}, r.contradictions + (r.contradictions === 1 ? " contradiction" : " contradictions")), r.tables ? el("span", {}, "▦ uses a table") : "", el("span", {}, r.speed === "quick" ? "Quick" : "Deep")))))] : []));
+  const best = runs.find(r => r.contradictions);
+  if (!best || best.id === previewed) return;
+  const run = await api("/api/runs/" + best.id), keep = G;
+  index(run); const graph = network(run).querySelector(".net"); G = keep; previewed = best.id;
+  if (!graph) return;
+  graph.inert = true;
+  $("preview").replaceChildren(el("h2", {}, "See where sources agree and disagree"), el("div", { className: "panel split" }, graph, el("div", {},
+    el("p", {}, "This is the knowledge graph of an earlier report: "), el("p", {}, el("strong", {}, best.query)),
+    el("p", {}, `It links ${best.sources} sources and shows ${best.contradictions} ${best.contradictions === 1 ? "contradiction" : "contradictions"}. Red dashed lines join claims that conflict, and green lines join claims that agree.`),
+    el("button", { type: "button", onclick: () => show(best.id).then(() => { tab("graph"); $("result").scrollIntoView(); }).catch(fail) }, "Open this graph"))));
+}
+async function history() {
+  const runs = await api("/api/runs");
+  $("history").replaceChildren(el("option", { value: "" }, "Choose one"), ...runs.map(r => el("option", { value: r.id }, cut(r.query, 90))));
+  await drawHome(runs);
+}
+$("history").onchange = e => { if (e.target.value) show(e.target.value).catch(fail); };
+const fail = e => { if (!e.off) $("error").textContent = e.message; };     // the "off" message has its own place
+
+// Names the question that is running, and lets the reader stop it. Redrawn only when it changes, so the button can be pressed.
+let shown;
+function waiting(a, stop) {
+  const now = a ? (a.id ?? "test") : "";
+  if (shown === now && $("log").querySelector(".wait")) { const s = $("log").querySelector(".secs"); if (s) s.textContent = a.seconds; return; }
+  shown = now;
+  $("log").replaceChildren(el("li", { className: "note wait" }, ...(!a ? ["Getting ready to start"] : a.background ? ["Stopping a background test, then your question starts"]
+    : ["Your question is next. Now running: ", el("strong", {}, a.question), " (", el("span", { className: "secs" }, String(a.seconds)), " seconds so far). ",
+       el("button", { type: "button", onclick: ev => { ev.target.disabled = true; stop(a.id); } }, "Stop that one and run mine")])));
+}
+$("ask").onsubmit = async e => {
+  e.preventDefault();
+  $("error").textContent = ""; $("go").disabled = true; $("result").hidden = true; $("home").hidden = true; $("progress").hidden = false; $("live").replaceChildren(); $("log").replaceChildren(el("li", { className: "note" }, "Starting")); $("cancel").disabled = true;
+  try {
+    const fresh = !!e.target.dataset.fresh; delete e.target.dataset.fresh;
+    const send = async () => { for (;;) try { return await api("/api/runs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: $("question").value, deep: document.querySelector("[name=depth]:checked").value === "deep", fresh, model: $("model").value || "auto" }) }); } catch (err) {
+      if (!err.off) throw err;
+      $("log").replaceChildren(el("li", { className: "note" }, "Your question is kept, and starts when the connection is back.")); await online(); } };
+    let { id, saved } = await send();
+    if (saved) { await show(id, true); $("progress").hidden = true; return; }
+    const stop = i => api(`/api/jobs/${i}/cancel`, { method: "POST" }).catch(fail);
+    $("cancel").disabled = false;
+    $("cancel").onclick = () => { $("cancel").disabled = true; stop(id); };
+    for (;;) {
+      let job;
+      try { job = await api("/api/jobs/" + id); } catch (err) {
+        if (err.off) { await online(); continue; }
+        if (err.status !== 404) throw err;
+        ({ id, saved } = await send());       // the platform was restarted, so the question is asked again
+        if (saved) { await show(id, true); $("progress").hidden = true; return; }
+        continue;
+      }
+      live(job.partial ?? {});
+      if (job.state === "queued") waiting(job.ahead, stop);
+      if (job.events.length) $("log").replaceChildren(...steps(job.events));
+      if (job.state === "done") { await show(id); await history(); $("progress").hidden = true; break; }
+      if (job.state === "cancelled") { $("progress").hidden = true; $("home").hidden = false; break; }
+      if (job.state === "failed") throw new Error("The run stopped: " + job.error);
+      await new Promise(r => setTimeout(r, 500));
+    }
+  } catch (err) { fail(err); $("progress").hidden = true; $("home").hidden = false; } finally { $("go").disabled = false; }
+};
+function begin() {
+  api("/api/status").then(s => {
+    const ready = s.online.filter(o => o.ready), local = "Qwen3 4B on this computer" + (s.llm ? "" : " (not installed)"), saved = (() => { try { return localStorage.getItem("model"); } catch { } })();
+    $("model").replaceChildren(el("option", { value: "auto" }, ready.length ? "Automatic: free online models, then this computer" : "Automatic: this computer (no online key yet)"),
+      ...s.online.map(o => el("option", { value: o.id, disabled: !o.ready }, o.name + (o.ready ? ", free" : o.problem ? " (" + o.problem + ")" : " (needs a free key)"))), el("option", { value: "local" }, local));
+    $("model").value = saved && [...$("model").options].some(o => o.value === saved && !o.disabled) ? saved : "auto";
+    const say = () => { const v = $("model").value, used = v === "auto" ? ready : ready.filter(o => o.id === v);
+      $("status").textContent = used.length ? "Your question and the quoted source text are sent to the online model. " + used.map(o => o.data).join(" ") + " Don't include private details. If its free limit is reached, this computer writes the answer."
+        : "The answer is written on this computer. Your question goes only to the search services."; };
+    $("model").onchange = () => { say(); try { localStorage.setItem("model", $("model").value); } catch { } };
+    say(); }).catch(fail);
+  history().catch(fail);
+}
+begin();
+</script>
+</body>
+</html>

@@ -1,0 +1,952 @@
+[
+ {
+  "n": 1,
+  "doi": "10.48550/arXiv.2005.11401",
+  "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+  "ok": true,
+  "authors": [
+   [
+    "Patrick",
+    "Lewis"
+   ],
+   [
+    "Ethan",
+    "Perez"
+   ],
+   [
+    "Aleksandra",
+    "Piktus"
+   ],
+   [
+    "Fabio",
+    "Petroni"
+   ],
+   [
+    "Vladimir",
+    "Karpukhin"
+   ],
+   [
+    "Naman",
+    "Goyal"
+   ],
+   [
+    "Heinrich",
+    "Küttler"
+   ],
+   [
+    "Mike",
+    "Lewis"
+   ],
+   [
+    "Wen-tau",
+    "Yih"
+   ],
+   [
+    "Tim",
+    "Rocktäschel"
+   ],
+   [
+    "Sebastian",
+    "Riedel"
+   ],
+   [
+    "Douwe",
+    "Kiela"
+   ]
+  ],
+  "year": 2020,
+  "venue": "Advances in Neural Information Processing Systems 33",
+  "volume": null,
+  "issue": null,
+  "pages": null
+ },
+ {
+  "n": 2,
+  "doi": "10.18653/v1/2024.naacl-long.347",
+  "title": "Assisting in Writing Wikipedia-like Articles From Scratch with Large Language Models",
+  "ok": true,
+  "authors": [
+   [
+    "Yijia",
+    "Shao"
+   ],
+   [
+    "Yucheng",
+    "Jiang"
+   ],
+   [
+    "Theodore",
+    "Kanell"
+   ],
+   [
+    "Peter",
+    "Xu"
+   ],
+   [
+    "Omar",
+    "Khattab"
+   ],
+   [
+    "Monica",
+    "Lam"
+   ]
+  ],
+  "year": 2024,
+  "venue": "Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers)",
+  "volume": null,
+  "issue": null,
+  "pages": "6252-6278"
+ },
+ {
+  "n": 3,
+  "doi": "10.18653/v1/2024.emnlp-main.554",
+  "title": "Into the Unknown Unknowns: Engaged Human Learning through Participation in Language Model Agent Conversations",
+  "ok": true,
+  "authors": [
+   [
+    "Yucheng",
+    "Jiang"
+   ],
+   [
+    "Yijia",
+    "Shao"
+   ],
+   [
+    "Dekun",
+    "Ma"
+   ],
+   [
+    "Sina",
+    "Semnani"
+   ],
+   [
+    "Monica",
+    "Lam"
+   ]
+  ],
+  "year": 2024,
+  "venue": "Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing",
+  "volume": null,
+  "issue": null,
+  "pages": "9917-9955"
+ },
+ {
+  "n": 4,
+  "doi": "10.48550/arXiv.2409.13740",
+  "title": "Language agents achieve superhuman synthesis of scientific knowledge",
+  "ok": true,
+  "authors": [
+   [
+    "Michael D.",
+    "Skarlinski"
+   ],
+   [
+    "Sam",
+    "Cox"
+   ],
+   [
+    "Jon M.",
+    "Laurent"
+   ],
+   [
+    "James D.",
+    "Braza"
+   ],
+   [
+    "Michaela",
+    "Hinks"
+   ],
+   [
+    "Michael J.",
+    "Hammerling"
+   ],
+   [
+    "Manvitha",
+    "Ponnapati"
+   ],
+   [
+    "Samuel G.",
+    "Rodriques"
+   ],
+   [
+    "Andrew D.",
+    "White"
+   ]
+  ],
+  "year": 2024,
+  "venue": "arXiv preprint",
+  "volume": null,
+  "issue": null,
+  "pages": null
+ },
+ {
+  "n": 5,
+  "doi": "10.1038/s41586-025-10072-4",
+  "title": "Synthesizing scientific literature with retrieval-augmented language models",
+  "ok": true,
+  "authors": [
+   [
+    "Akari",
+    "Asai"
+   ],
+   [
+    "Jacqueline",
+    "He"
+   ],
+   [
+    "Rulin",
+    "Shao"
+   ],
+   [
+    "Weijia",
+    "Shi"
+   ],
+   [
+    "Amanpreet",
+    "Singh"
+   ],
+   [
+    "Joseph Chee",
+    "Chang"
+   ],
+   [
+    "Kyle",
+    "Lo"
+   ],
+   [
+    "Luca",
+    "Soldaini"
+   ],
+   [
+    "Sergey",
+    "Feldman"
+   ],
+   [
+    "Mike",
+    "D’Arcy"
+   ],
+   [
+    "David",
+    "Wadden"
+   ],
+   [
+    "Matt",
+    "Latzke"
+   ],
+   [
+    "Jenna",
+    "Sparks"
+   ],
+   [
+    "Jena D.",
+    "Hwang"
+   ],
+   [
+    "Varsha",
+    "Kishore"
+   ],
+   [
+    "Minyang",
+    "Tian"
+   ],
+   [
+    "Pan",
+    "Ji"
+   ],
+   [
+    "Shengyan",
+    "Liu"
+   ],
+   [
+    "Hao",
+    "Tong"
+   ],
+   [
+    "Bohao",
+    "Wu"
+   ],
+   [
+    "Yanyu",
+    "Xiong"
+   ],
+   [
+    "Luke",
+    "Zettlemoyer"
+   ],
+   [
+    "Graham",
+    "Neubig"
+   ],
+   [
+    "Daniel S.",
+    "Weld"
+   ],
+   [
+    "Doug",
+    "Downey"
+   ],
+   [
+    "Wen-tau",
+    "Yih"
+   ],
+   [
+    "Pang Wei",
+    "Koh"
+   ],
+   [
+    "Hannaneh",
+    "Hajishirzi"
+   ]
+  ],
+  "year": 2026,
+  "venue": "Nature",
+  "volume": "650",
+  "issue": "8103",
+  "pages": "857-863"
+ },
+ {
+  "n": 6,
+  "doi": "10.18653/v1/2023.emnlp-main.398",
+  "title": "Enabling Large Language Models to Generate Text with Citations",
+  "ok": true,
+  "authors": [
+   [
+    "Tianyu",
+    "Gao"
+   ],
+   [
+    "Howard",
+    "Yen"
+   ],
+   [
+    "Jiatong",
+    "Yu"
+   ],
+   [
+    "Danqi",
+    "Chen"
+   ]
+  ],
+  "year": 2023,
+  "venue": "Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing",
+  "volume": null,
+  "issue": null,
+  "pages": "6465-6488"
+ },
+ {
+  "n": 7,
+  "doi": "10.18653/v1/N19-1423",
+  "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+  "ok": true,
+  "authors": [
+   [
+    "Jacob",
+    "Devlin"
+   ],
+   [
+    "Ming-Wei",
+    "Chang"
+   ],
+   [
+    "Kenton",
+    "Lee"
+   ],
+   [
+    "Kristina",
+    "Toutanova"
+   ]
+  ],
+  "year": 2019,
+  "venue": "Proceedings of the 2019 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies, Volume 1 (Long and Short Papers)",
+  "volume": null,
+  "issue": null,
+  "pages": "4171-4186"
+ },
+ {
+  "n": 8,
+  "doi": "10.18653/v1/D19-1410",
+  "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
+  "ok": true,
+  "authors": [
+   [
+    "Nils",
+    "Reimers"
+   ],
+   [
+    "Iryna",
+    "Gurevych"
+   ]
+  ],
+  "year": 2019,
+  "venue": "Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing and the 9th International Joint Conference on Natural Language Processing (EMNLP-IJCNLP)",
+  "volume": null,
+  "issue": null,
+  "pages": "3980-3990"
+ },
+ {
+  "n": 9,
+  "doi": "10.1186/s12859-019-2789-2",
+  "title": "Neural sentence embedding models for semantic similarity estimation in the biomedical domain",
+  "ok": true,
+  "authors": [
+   [
+    "Kathrin",
+    "Blagec"
+   ],
+   [
+    "Hong",
+    "Xu"
+   ],
+   [
+    "Asan",
+    "Agibetov"
+   ],
+   [
+    "Matthias",
+    "Samwald"
+   ]
+  ],
+  "year": 2019,
+  "venue": "BMC Bioinformatics",
+  "volume": "20",
+  "issue": "1",
+  "pages": null
+ },
+ {
+  "n": 10,
+  "doi": "10.48550/arXiv.2406.10746",
+  "title": "SparseCL: Sparse Contrastive Learning for Contradiction Retrieval",
+  "ok": true,
+  "authors": [
+   [
+    "Haike",
+    "Xu"
+   ],
+   [
+    "Zongyu",
+    "Lin"
+   ],
+   [
+    "Yizhou",
+    "Sun"
+   ],
+   [
+    "Kai-Wei",
+    "Chang"
+   ],
+   [
+    "Piotr",
+    "Indyk"
+   ]
+  ],
+  "year": 2024,
+  "venue": "arXiv preprint",
+  "volume": null,
+  "issue": null,
+  "pages": null
+ },
+ {
+  "n": 11,
+  "doi": "10.18653/v1/N18-1101",
+  "title": "A Broad-Coverage Challenge Corpus for Sentence Understanding through Inference",
+  "ok": true,
+  "authors": [
+   [
+    "Adina",
+    "Williams"
+   ],
+   [
+    "Nikita",
+    "Nangia"
+   ],
+   [
+    "Samuel",
+    "Bowman"
+   ]
+  ],
+  "year": 2018,
+  "venue": "Proceedings of the 2018 Conference of the North American Chapter of\n          the Association for Computational Linguistics: Human Language\n          Technologies, Volume 1 (Long Papers)",
+  "volume": null,
+  "issue": null,
+  "pages": "1112-1122"
+ },
+ {
+  "n": 12,
+  "doi": "10.48550/arXiv.2004.09297",
+  "title": "MPNet: Masked and Permuted Pre-training for Language Understanding",
+  "ok": true,
+  "authors": [
+   [
+    "Kaitao",
+    "Song"
+   ],
+   [
+    "Xu",
+    "Tan"
+   ],
+   [
+    "Tao",
+    "Qin"
+   ],
+   [
+    "Jianfeng",
+    "Lu"
+   ],
+   [
+    "Tie-Yan",
+    "Liu"
+   ]
+  ],
+  "year": 2020,
+  "venue": "Advances in Neural Information Processing Systems 33",
+  "volume": null,
+  "issue": null,
+  "pages": null
+ },
+ {
+  "n": 13,
+  "doi": "10.48550/arXiv.1907.11692",
+  "title": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
+  "ok": true,
+  "authors": [
+   [
+    "Yinhan",
+    "Liu"
+   ],
+   [
+    "Myle",
+    "Ott"
+   ],
+   [
+    "Naman",
+    "Goyal"
+   ],
+   [
+    "Jingfei",
+    "Du"
+   ],
+   [
+    "Mandar",
+    "Joshi"
+   ],
+   [
+    "Danqi",
+    "Chen"
+   ],
+   [
+    "Omer",
+    "Levy"
+   ],
+   [
+    "Mike",
+    "Lewis"
+   ],
+   [
+    "Luke",
+    "Zettlemoyer"
+   ],
+   [
+    "Veselin",
+    "Stoyanov"
+   ]
+  ],
+  "year": 2019,
+  "venue": "arXiv preprint",
+  "volume": null,
+  "issue": null,
+  "pages": null
+ },
+ {
+  "n": 14,
+  "doi": "10.48550/arXiv.2505.09388",
+  "title": "Qwen3 Technical Report",
+  "ok": true,
+  "authors": [
+   [
+    "An",
+    "Yang"
+   ],
+   [
+    "Anfeng",
+    "Li"
+   ],
+   [
+    "Baosong",
+    "Yang"
+   ],
+   [
+    "Beichen",
+    "Zhang"
+   ],
+   [
+    "Binyuan",
+    "Hui"
+   ],
+   [
+    "Bo",
+    "Zheng"
+   ],
+   [
+    "Bowen",
+    "Yu"
+   ],
+   [
+    "Chang",
+    "Gao"
+   ],
+   [
+    "Chengen",
+    "Huang"
+   ],
+   [
+    "Chenxu",
+    "Lv"
+   ],
+   [
+    "Chujie",
+    "Zheng"
+   ],
+   [
+    "Dayiheng",
+    "Liu"
+   ],
+   [
+    "Fan",
+    "Zhou"
+   ],
+   [
+    "Fei",
+    "Huang"
+   ],
+   [
+    "Feng",
+    "Hu"
+   ],
+   [
+    "Hao",
+    "Ge"
+   ],
+   [
+    "Haoran",
+    "Wei"
+   ],
+   [
+    "Huan",
+    "Lin"
+   ],
+   [
+    "Jialong",
+    "Tang"
+   ],
+   [
+    "Jian",
+    "Yang"
+   ],
+   [
+    "Jianhong",
+    "Tu"
+   ],
+   [
+    "Jianwei",
+    "Zhang"
+   ],
+   [
+    "Jianxin",
+    "Yang"
+   ],
+   [
+    "Jiaxi",
+    "Yang"
+   ],
+   [
+    "Jing",
+    "Zhou"
+   ],
+   [
+    "Jingren",
+    "Zhou"
+   ],
+   [
+    "Junyang",
+    "Lin"
+   ],
+   [
+    "Kai",
+    "Dang"
+   ],
+   [
+    "Keqin",
+    "Bao"
+   ],
+   [
+    "Kexin",
+    "Yang"
+   ],
+   [
+    "Le",
+    "Yu"
+   ],
+   [
+    "Lianghao",
+    "Deng"
+   ],
+   [
+    "Mei",
+    "Li"
+   ],
+   [
+    "Mingfeng",
+    "Xue"
+   ],
+   [
+    "Mingze",
+    "Li"
+   ],
+   [
+    "Pei",
+    "Zhang"
+   ],
+   [
+    "Peng",
+    "Wang"
+   ],
+   [
+    "Qin",
+    "Zhu"
+   ],
+   [
+    "Rui",
+    "Men"
+   ],
+   [
+    "Ruize",
+    "Gao"
+   ],
+   [
+    "Shixuan",
+    "Liu"
+   ],
+   [
+    "Shuang",
+    "Luo"
+   ],
+   [
+    "Tianhao",
+    "Li"
+   ],
+   [
+    "Tianyi",
+    "Tang"
+   ],
+   [
+    "Wenbiao",
+    "Yin"
+   ],
+   [
+    "Xingzhang",
+    "Ren"
+   ],
+   [
+    "Xinyu",
+    "Wang"
+   ],
+   [
+    "Xinyu",
+    "Zhang"
+   ],
+   [
+    "Xuancheng",
+    "Ren"
+   ],
+   [
+    "Yang",
+    "Fan"
+   ],
+   [
+    "Yang",
+    "Su"
+   ],
+   [
+    "Yichang",
+    "Zhang"
+   ],
+   [
+    "Yinger",
+    "Zhang"
+   ],
+   [
+    "Yu",
+    "Wan"
+   ],
+   [
+    "Yuqiong",
+    "Liu"
+   ],
+   [
+    "Zekun",
+    "Wang"
+   ],
+   [
+    "Zeyu",
+    "Cui"
+   ],
+   [
+    "Zhenru",
+    "Zhang"
+   ],
+   [
+    "Zhipeng",
+    "Zhou"
+   ],
+   [
+    "Zihan",
+    "Qiu"
+   ]
+  ],
+  "year": 2025,
+  "venue": "arXiv preprint",
+  "volume": null,
+  "issue": null,
+  "pages": null
+ },
+ {
+  "n": 15,
+  "doi": "10.18653/v1/2020.emnlp-main.609",
+  "title": "Fact or Fiction: Verifying Scientific Claims",
+  "ok": true,
+  "authors": [
+   [
+    "David",
+    "Wadden"
+   ],
+   [
+    "Shanchuan",
+    "Lin"
+   ],
+   [
+    "Kyle",
+    "Lo"
+   ],
+   [
+    "Lucy Lu",
+    "Wang"
+   ],
+   [
+    "Madeleine",
+    "van Zuylen"
+   ],
+   [
+    "Arman",
+    "Cohan"
+   ],
+   [
+    "Hannaneh",
+    "Hajishirzi"
+   ]
+  ],
+  "year": 2020,
+  "venue": "Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+  "volume": null,
+  "issue": null,
+  "pages": "7534-7550"
+ },
+ {
+  "n": 16,
+  "doi": "10.18653/v1/D19-1259",
+  "title": "PubMedQA: A Dataset for Biomedical Research Question Answering",
+  "ok": true,
+  "authors": [
+   [
+    "Qiao",
+    "Jin"
+   ],
+   [
+    "Bhuwan",
+    "Dhingra"
+   ],
+   [
+    "Zhengping",
+    "Liu"
+   ],
+   [
+    "William",
+    "Cohen"
+   ],
+   [
+    "Xinghua",
+    "Lu"
+   ]
+  ],
+  "year": 2019,
+  "venue": "Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing and the 9th International Joint Conference on Natural Language Processing (EMNLP-IJCNLP)",
+  "volume": null,
+  "issue": null,
+  "pages": "2567-2577"
+ },
+ {
+  "n": 17,
+  "doi": "10.18653/v1/N19-1300",
+  "title": "BoolQ: Exploring the Surprising Difficulty of Natural Yes/No Questions",
+  "ok": true,
+  "authors": [
+   [
+    "Christopher",
+    "Clark"
+   ],
+   [
+    "Kenton",
+    "Lee"
+   ],
+   [
+    "Ming-Wei",
+    "Chang"
+   ],
+   [
+    "Tom",
+    "Kwiatkowski"
+   ],
+   [
+    "Michael",
+    "Collins"
+   ],
+   [
+    "Kristina",
+    "Toutanova"
+   ]
+  ],
+  "year": 2019,
+  "venue": "Proceedings of the 2019 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies, Volume 1 (Long and Short Papers)",
+  "volume": null,
+  "issue": null,
+  "pages": "2924-2936"
+ },
+ {
+  "n": 18,
+  "doi": "10.1145/3746252.3761471",
+  "title": "SQuAI: Scientific Question-Answering with Multi-Agent Retrieval-Augmented Generation",
+  "ok": true,
+  "authors": [
+   [
+    "Ines",
+    "Besrour"
+   ],
+   [
+    "Jingbo",
+    "He"
+   ],
+   [
+    "Tobias",
+    "Schreieder"
+   ],
+   [
+    "Michael",
+    "Färber"
+   ]
+  ],
+  "year": 2025,
+  "venue": "Proceedings of the 34th ACM International Conference on Information and Knowledge Management",
+  "volume": null,
+  "issue": null,
+  "pages": "6603-6608"
+ }
+]

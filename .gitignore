@@ -1,0 +1,17 @@
+# Keys and private settings: never upload these
+.env
+*.key
+evidenceloom-keys/
+openalex_key.txt
+
+# Saved reports, page cache and logs stay on the computer
+data/
+
+# Installed or downloaded again with the steps in README.md
+.venv/
+evaluation/datasets/
+*.gguf
+
+__pycache__/
+.pytest_cache/
+~$*

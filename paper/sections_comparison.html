@@ -1,0 +1,14 @@
+<h2>5. Comparison with Single-Pass Baselines</h2>
+<h3>5.1 Data and method</h3>
+<p>The questions have a known yes or no answer. General questions come from the validation split of BoolQ [17], which holds questions that people typed into a search engine. Medical questions come from the 1,000 expert-labelled questions of PubMedQA [16], without those labelled "maybe". From each set we drew a random sample with a fixed seed and equal numbers of "yes" and "no" answers.</p>
+<p>Three systems answer every question with the same local language model and settings, and each writes one or two sentences:</p>
+<ul>
+<li><i>Closed-book:</i> one call to the language model, with no sources.</li>
+<li><i>Single-pass:</i> one round of search, then one call to the language model over the best source sentences, with citations.</li>
+<li><i>Platform:</i> EvidenceLoom in Quick mode, with the same search settings. The language model then reads the finished report and states its overall answer as yes or no.</li>
+</ul>
+<p>We report the share of correct answers, the traceability rate, checked support, the number of sources found and cited, and the time per question. The traceability rate and checked support are measured for the single-pass system in the same way as for the platform, but its citations are not corrected. PubMedQA questions are derived from paper titles, so a search can find the very paper that a question was made from. We count how often that happens. Both datasets are public and older than the language model, so the model may have seen their answers during training, which would favour the closed-book system most.</p>
+<h3>5.2 Results</h3>
+<p>Table II gives the results.</p>
+{{e.table}}
+{{e.text}}
