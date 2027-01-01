@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 import requests
 
-from research_platform.agents import CitationAgent, SearchAgent, VerificationAgent, keywords
+from research_platform.agents import CitationAgent, SearchAgent, VerificationAgent, keywords, premise
 from research_platform.config import Settings, quick_settings
 from research_platform import sources
 from research_platform.graph import ResearchGraph
@@ -91,17 +91,30 @@ def single_pass(question: str, llm: LocalLLM, nlp: NLP, s: Settings, dataset: st
                          for x in r["sentences"]], "sections": []}
     report = CitationAgent(s, nlp).check(graph, draft, correct=False)      # measured, not repaired
     return {"answer": r["answer"], "text": " ".join(x["text"] for x in r["sentences"]),
-            **measure(report, len(graph.nodes("source")), graph.to_dict(), question)}
+            **measure(report, len(graph.nodes("source")), graph.to_dict(), question), "items": evidence(report["summary"], graph.to_dict())}
 
 
 def platform(question: str, llm: LocalLLM, nlp: NLP, s: Settings, check=lambda *_: None) -> dict:
     result = Orchestrator(s, nlp, llm).run(question, on_event=check, on_partial=check)
-    r = llm.ask("verdict", "You read a research report and give its overall answer to the question as yes or no. "
+    return {"answer": verdict(question, result, llm), **described(question, result)}
+
+
+def verdict(question: str, result: dict, llm: LocalLLM) -> str:
+    return llm.ask("verdict", "You read a research report and give its overall answer to the question as yes or no. "
                 "Use only the report. If the evidence is mixed, choose the side with more support.",
                 f"Question: {question}\n\nReport:\n{to_markdown(result).split('## References')[0]}",
-                obj(answer=ANSWER))
+                obj(answer=ANSWER))["answer"]
+
+
+def evidence(sentences: list[dict], graph: dict) -> list[dict]:
+    """Each sentence with the text of the claims it cites, so that it can be judged again later."""
+    claims = {n["id"]: premise(n) for n in graph["nodes"] if n["kind"] == "claim"}
+    return [{"text": x["text"], "evidence": [claims[c] for c in x["claims"]], "supported": bool(x["supported"])} for x in sentences]
+
+
+def described(question: str, result: dict) -> dict:
     statuses = [n["status"] for n in result["graph"]["nodes"] if n["kind"] == "claim"]
-    return {"answer": r["answer"], "text": to_markdown(result), "rounds": result["rounds"],
+    return {"text": to_markdown(result), "rounds": result["rounds"], "items": evidence(result["report"]["summary"], result["graph"]),
             "statuses": {k: statuses.count(k) for k in ("corroborated", "contested", "single-source")},
             **measure(result["report"], sum(n["kind"] == "source" for n in result["graph"]["nodes"]),
                       result["graph"], question)}
@@ -167,20 +180,33 @@ def main() -> None:
             server.terminate()
 
 
-def run(n: int, s: Settings, nlp: NLP, turn=nullcontext, check=lambda *_: None, paused: type = ()) -> None:
+def answer(q: dict, name: str, llm: LocalLLM, nlp: NLP, s: Settings, check=lambda *_: None) -> dict:
+    return (closed_book(q["question"], llm) if name == "closed-book" else
+            single_pass(q["question"], llm, nlp, s, q["dataset"], check) if name == "single-pass" else
+            platform(q["question"], llm, nlp, s, check))
+
+
+def summary_of(rows: list[dict]) -> dict:
+    groups = {name: [r for r in rows if name in ("all", r["dataset"])] for name in ("all", "general", "medical")}
+    return {name: {**summarise(g), "platform_minus": compare(g)} for name, g in groups.items()}
+
+
+def run(n: int, s: Settings, nlp: NLP, turn=nullcontext, check=lambda *_: None, paused: type = (),
+        name_of_file: str = "end_to_end", questions: list[dict] | None = None, systems: list[str] = SYSTEMS,
+        answer_with=None, summary=None) -> None:
     """Each answer is produced inside turn(), so the web page can take its turn in between. check() may
     raise `paused` in the middle of an answer, which is then started again."""
     s = quick_settings(s)
     OUT.mkdir(exist_ok=True)
-    path = OUT / "end_to_end.jsonl"
+    path = OUT / f"{name_of_file}.jsonl"
     rows = [json.loads(line) for line in path.open(encoding="utf-8")] if path.exists() else []
     done = {(r["id"], r["system"]) for r in rows}
-    questions = sample(n)
+    questions = questions or sample(n)
     failed: dict[tuple[str, str], int] = {}
     # The closed-book answers need no search, so they come first.
-    for names in (SYSTEMS[:1], SYSTEMS[1:]):
+    for names in (systems[:1], systems[1:]):
         work = [(i, q, name) for i, q in enumerate(questions) for name in names if (q["id"], name) not in done]
-        while work and names != SYSTEMS[:1] and not openalex_ready():
+        while work and names != systems[:1] and not openalex_ready():
             print("Waiting for OpenAlex", flush=True)      # every question should have the same sources to search
             time.sleep(600)
         while work:
@@ -189,9 +215,7 @@ def run(n: int, s: Settings, nlp: NLP, turn=nullcontext, check=lambda *_: None, 
             with turn():
                 llm, start = LocalLLM(s), time.time()
                 try:
-                    r = (closed_book(q["question"], llm) if name == "closed-book" else
-                         single_pass(q["question"], llm, nlp, s, q["dataset"], check) if name == "single-pass" else
-                         platform(q["question"], llm, nlp, s, check))
+                    r = (answer_with or answer)(q, name, llm, nlp, s, check)
                 except paused:
                     continue
                 except (LLMError, requests.RequestException) as e:
@@ -215,10 +239,9 @@ def run(n: int, s: Settings, nlp: NLP, turn=nullcontext, check=lambda *_: None, 
                 continue
             print(f"{i + 1}/{len(questions)} {q['dataset']} {name:12s} {row.get('answer', 'ERROR'):5s} gold {q['gold']:3s} "
                   f"{row['seconds']:.0f}s", flush=True)
-    groups = {name: [r for r in rows if name in ("all", r["dataset"])] for name in ("all", "general", "medical")}
-    summary = {name: {**summarise(g), "platform_minus": compare(g)} for name, g in groups.items()}
-    (OUT / "end_to_end_summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
-    print(json.dumps(summary, indent=1))
+    found = (summary or summary_of)(rows)
+    (OUT / f"{name_of_file}_summary.json").write_text(json.dumps(found, indent=1), encoding="utf-8")
+    print(json.dumps(found, indent=1))
 
 
 if __name__ == "__main__":

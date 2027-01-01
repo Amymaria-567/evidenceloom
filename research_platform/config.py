@@ -58,9 +58,15 @@ class Settings:
     relevance_threshold: float = 0.40   # sentence vs. sub-question cosine
     similarity_threshold: float = 0.60  # candidate pair cosine, before NLI
     nli_threshold: float = 0.70         # probability needed for a link
+    side_threshold: float = 0.80        # probability needed to say that a claim answers a yes-or-no question with yes or no
     max_pairs_per_subquestion: int = 40
     min_claims: int = 3                 # fewer claims than this is a gap
     support_threshold: float = 0.50     # entailment needed for a cited sentence to count as supported
+
+    # For the ablation in the paper: parts that are switched off, out of "planning", "contradictions", "recitation" and
+    # "rewriting". verify_first makes Quick mode verify the claims before it writes, which the reader has to wait for.
+    without: tuple[str, ...] = ()
+    verify_first: bool = False
 
     cache_dir: Path = ROOT / "data" / "http_cache"
     runs_dir: Path = ROOT / "data" / "runs"

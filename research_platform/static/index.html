@@ -124,9 +124,7 @@ svg [tabindex] { cursor: pointer; }
     <label><input type="radio" name="depth" value="quick" checked> <strong>Quick</strong> <span class="muted">short answer, about 1 minute</span></label>
     <label><input type="radio" name="depth" value="deep"> <strong>Deep</strong> <span class="muted">full report, 10 minutes or more</span></label>
   </fieldset>
-  <label class="muted">Language model: <select id="model"></select></label>
-  <p class="muted" id="status"></p>
-  <label class="muted">Earlier reports: <select id="history"><option value="">Choose one</option></select></label>
+  <label class="muted" style="display:flex;align-items:center;gap:8px;white-space:nowrap">Earlier reports: <select id="history" style="min-width:0"><option value="">Choose one</option></select></label>
   <p id="error" role="alert"></p>
   <p id="off" class="panel" role="alert" hidden></p>
   <section class="panel" id="progress" hidden><div id="live" aria-live="polite"></div><ol class="log" id="log"></ol><p><button type="button" id="cancel">Cancel</button></p></section>
@@ -295,8 +293,8 @@ function drawStats(run) {
   const stat = (value, name, how) => el("div", { className: "stat" }, el("b", {}, value), el("span", {}, name), el("small", {}, how));
   $("stats").replaceChildren(
     stat(pct(kept.length, all), "Traceability rate", `${kept.length} of ${all} sentences written lead to a quoted source sentence`),
-    stat(pct(backed, all), "Checked support", `${backed} of ${all} also passed the automatic meaning check`),
-    stat(String(clash), clash === 1 ? "Contradiction" : "Contradictions", "pairs of claims flagged as conflicting"),
+    stat(pct(backed, all), "Checked support", `${backed} of ${all} also passed the automatic meaning check${(r.dropped || []).length ? `, and ${r.dropped.length} that failed ${r.dropped.length === 1 ? "was" : "were"} left out` : ""}`),
+    stat(String(clash), clash === 1 ? "Contradiction" : "Contradictions", clash ? "pairs of claims flagged as conflicting" : "none found, which does not prove that sources agree"),
     stat(String(G.links.length - clash), G.links.length - clash === 1 ? "Agreement" : "Agreements", "pairs of claims from independent sources"),
     stat(String(r.references.length), "Sources cited", `of ${nodes("source").length} found, giving ${nodes("claim").length} claims`));
 }
@@ -307,10 +305,11 @@ function drawConflicts(run) {
   const side = id => { const c = G.node[id], s = G.node[G.source[id]];
     return el("div", {}, el("strong", {}, id + " "), c.text, quote(c), el("div", { className: "muted" }, "From ", link(s), s.year ? ` (${s.year})` : "")); };
   $("conflicts").replaceChildren(...(list.length ? [
-    el("p", { className: "muted" }, "These pairs were flagged automatically and can be wrong. In our test on SciFact, 77% of the contradictions flagged were real, so read both sentences before relying on one."),
+    el("p", { className: "muted" }, "These pairs were flagged automatically and can be wrong, so read both sentences before relying on one. For a yes-or-no question, a pair is one source that says yes and one that says no."),
     ...list.map(l => el("div", { className: "pair" }, el("div", { className: "sides" }, side(l.from), el("div", { className: "versus" }, "✕ conflicts with"), side(l.to)),
       el("div", { className: "muted" }, `Contradiction score ${l.probability.toFixed(2)}, similarity of topic ${l.similarity.toFixed(2)}`)))]
-    : [el("p", {}, "No contradictions were found between the sources in this report. The check can miss some.")]));
+    : [el("p", {}, "0 means that the check found no two independent sources in this report that disagree. It is not proof that everyone agrees."),
+      el("p", { className: "muted" }, "Many questions have no real disagreement. The check can also miss one, because it reads only the claims in this report, and Quick mode keeps about 12. A question that can be answered with yes or no is checked best. Deep mode reads more sources.")]));
 }
 
 function drawReport(run) {
@@ -332,7 +331,8 @@ function drawReport(run) {
     if (r.further_reading.length) box.append(el("h2", {}, "More papers on this topic"),
       el("p", { className: "muted" }, "Found by the search, but not cited above."), el("ul", {}, ...r.further_reading.map(entry)));
   }
-  if (run.model) box.append(el("p", { className: "muted" }, `Written with ${run.model.replace(/\.gguf$/, "")} (${run.service ?? "this computer"}).`));
+  if (run.model) box.append(el("p", { className: "muted" }, `Written with ${run.model.replace(/\.gguf$/, "")} (${run.service ?? "this computer"}).` + (!run.picked ? "" : run.picked.first === run.model ? ` Picked automatically because ${run.picked.why}.`
+    : ` The automatic first pick was ${run.picked.first.replace(/\.gguf$/, "")}, because ${run.picked.why}, but it could not answer.`)));
   box.append(el("p", {}, el("a", { href: `/api/runs/${run.id}/report.md`, download: "report.md" }, "Download as Markdown")));
 }
 
@@ -610,7 +610,7 @@ $("ask").onsubmit = async e => {
   $("error").textContent = ""; $("go").disabled = true; $("result").hidden = true; $("home").hidden = true; $("progress").hidden = false; $("live").replaceChildren(); $("log").replaceChildren(el("li", { className: "note" }, "Starting")); $("cancel").disabled = true;
   try {
     const fresh = !!e.target.dataset.fresh; delete e.target.dataset.fresh;
-    const send = async () => { for (;;) try { return await api("/api/runs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: $("question").value, deep: document.querySelector("[name=depth]:checked").value === "deep", fresh, model: $("model").value || "auto" }) }); } catch (err) {
+    const send = async () => { for (;;) try { return await api("/api/runs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: $("question").value, deep: document.querySelector("[name=depth]:checked").value === "deep", fresh }) }); } catch (err) {
       if (!err.off) throw err;
       $("log").replaceChildren(el("li", { className: "note" }, "Your question is kept, and starts when the connection is back.")); await online(); } };
     let { id, saved } = await send();
@@ -638,16 +638,7 @@ $("ask").onsubmit = async e => {
   } catch (err) { fail(err); $("progress").hidden = true; $("home").hidden = false; } finally { $("go").disabled = false; }
 };
 function begin() {
-  api("/api/status").then(s => {
-    const ready = s.online.filter(o => o.ready), local = "Qwen3 4B on this computer" + (s.llm ? "" : " (not installed)"), saved = (() => { try { return localStorage.getItem("model"); } catch { } })();
-    $("model").replaceChildren(el("option", { value: "auto" }, ready.length ? "Automatic: free online models, then this computer" : "Automatic: this computer (no online key yet)"),
-      ...s.online.map(o => el("option", { value: o.id, disabled: !o.ready }, o.name + (o.ready ? ", free" : o.problem ? " (" + o.problem + ")" : " (needs a free key)"))), el("option", { value: "local" }, local));
-    $("model").value = saved && [...$("model").options].some(o => o.value === saved && !o.disabled) ? saved : "auto";
-    const say = () => { const v = $("model").value, used = v === "auto" ? ready : ready.filter(o => o.id === v);
-      $("status").hidden = used.length > 0; $("status").textContent = used.length ? ""
-        : "The answer is written on this computer. Your question goes only to the search services."; };
-    $("model").onchange = () => { say(); try { localStorage.setItem("model", $("model").value); } catch { } };
-    say(); }).catch(fail);
+  try { localStorage.removeItem("model"); } catch { }      // kept by an earlier version that had a menu
   history().catch(fail);
 }
 begin();

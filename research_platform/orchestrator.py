@@ -63,12 +63,15 @@ class Orchestrator:
             if self.s.quick and on_partial:
                 on_partial({"evidence": self._evidence(graph, self.writer.pick(graph, self.nlp)[:4])})
             if self.s.quick and graph.nodes("claim"):       # the reader gets the answer first, and then the checks
+                if self.s.verify_first:
+                    self.verifier.verify(graph)
                 claims = self.writer.pick(graph, self.nlp)
                 draft = self.writer.write_quick(graph, claims, on_partial and (lambda t: on_partial({"text": t})))
                 log("synthesis", f"Wrote {len(draft['summary'])} sentences.")
                 if on_partial:
                     on_partial({"text": " ".join(s["text"] for s in draft["summary"]), "checking": True})
-            self.verifier.verify(graph)
+            if not (self.s.quick and self.s.verify_first):
+                self.verifier.verify(graph)
             gaps = self.verifier.gaps(graph)
             agree, conflict = len(list(graph.edges("corroborates"))), len(list(graph.edges("contradicts")))
             log("verification", f"{agree} agreements, {conflict} contradictions, {len(gaps)} gaps.")
@@ -80,17 +83,22 @@ class Orchestrator:
             queries = self.planner.follow_up(graph, gaps)
             log("orchestrator", f"Searching again for {len(queries)} sub-questions with gaps.")
         report = {"summary": [], "sections": [], "references": [], "removed": []}
+        rewrite = self.writer.rewrite if self.llm and "rewriting" not in self.s.without else None
         if graph.nodes("claim"):
             if self.s.quick:
-                report = self.citer.check(graph, draft)
+                report = self.citer.check(graph, draft, rewrite=rewrite)
                 report["evidence"] = claims
             else:
-                report = self.citer.check(graph, self.writer.write(graph))
+                report = self.citer.check(graph, self.writer.write(graph), rewrite=rewrite)
                 log("synthesis", f"Wrote {len(report['sections'])} sections.")
-            log("citation", f"Checked citations to {len(report['references'])} sources.")
+            changed = [s for s in report["summary"] + [s for x in report["sections"] for s in x["sentences"]] if "first_text" in s]
+            log("citation", f"Checked citations to {len(report['references'])} sources."
+                + (f" Reworded {len(changed)} and left out {len(report['dropped'])} sentences that their source did not support."
+                   if changed or report["dropped"] else ""))
         else:
             log("synthesis", "No relevant evidence was found, so no report was written.")
-        graph.node("Q").pop("_judged", None)
+        for key in ("_judged", "_sides"):
+            graph.node("Q").pop(key, None)
         found = self._tables(graph)
         for source in graph.nodes("source"):      # the claims keep the rows that were used
             graph.node(source).pop("tables", None)

@@ -87,6 +87,10 @@ class ResearchGraph:
             if not (self.has_edge(a, b, kind) or self.has_edge(b, a, kind)):
                 self._g.add_edge(a, b, kind=kind, similarity=similarity, probability=probability)
 
+    def unlink(self, kind: str) -> None:
+        with self._lock:
+            self._g.remove_edges_from([(a, b, k) for a, b, k, d in self._g.edges(keys=True, data=True) if d["kind"] == kind])
+
     def update(self, node: str, **values: Any) -> None:
         with self._lock:
             self._g.nodes[node].update(values)

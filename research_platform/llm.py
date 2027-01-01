@@ -5,9 +5,11 @@ write a class with the same `available`, `ask` and `calls`, and pass it to Orche
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import re
+import socket
 import subprocess
 import threading
 import time
@@ -28,6 +30,7 @@ class LocalLLM:
     def __init__(self, settings: Settings):
         self.s = settings
         self.calls: list[dict[str, Any]] = []
+        self.interrupt: Callable[[], None] | None = None      # may raise while `ask` waits, which stops the model at once
 
     def available(self) -> bool:
         try:
@@ -47,13 +50,10 @@ class LocalLLM:
                 "name": "answer", "strict": True, "schema": schema}}
         with self._lock:
             start = time.time()
-            try:
-                r = requests.post(f"{self.s.llm_url}/v1/chat/completions", json=body, timeout=self.s.llm_timeout)
-            except requests.RequestException as e:
-                raise LLMError(f"the local language model did not answer ({type(e).__name__})") from e
-        if not r.ok:
-            raise LLMError(f"{purpose}: the local language model returned {r.status_code}: {r.text[:300]}")
-        data = r.json()
+            code, reply = self._send(body)
+        if code != 200:
+            raise LLMError(f"{purpose}: the local language model returned {code}: {reply[:300]}")
+        data = json.loads(reply)
         usage = data.get("usage") or {}
         self.calls.append({"purpose": purpose, "seconds": round(time.time() - start, 2),
                            "input_tokens": usage.get("prompt_tokens"),
@@ -69,6 +69,37 @@ class LocalLLM:
         except json.JSONDecodeError as e:
             raise LLMError(f"{purpose}: the answer was not valid JSON") from e
 
+    def _send(self, body: dict) -> tuple[int, str]:
+        """Post a request and wait for the whole answer. One can take minutes, so `interrupt` is asked meanwhile."""
+        connection = http.client.HTTPConnection(self.s.llm_url.split("//")[1], timeout=self.s.llm_timeout)
+        got: dict[str, Any] = {}
+
+        def work() -> None:
+            try:
+                connection.request("POST", "/v1/chat/completions", json.dumps(body), {"Content-Type": "application/json"})
+                r = connection.getresponse()
+                got.update(code=r.status, text=r.read().decode("utf-8", "replace"))
+            except Exception as e:      # closing the connection from outside can end the wait in several ways
+                got["error"] = e
+        worker = threading.Thread(target=work, daemon=True)
+        worker.start()
+        try:
+            while worker.is_alive():
+                worker.join(.2)
+                if self.interrupt and worker.is_alive():
+                    self.interrupt()
+        except BaseException:       # llama.cpp stops working on an answer when nobody waits for it
+            if connection.sock:
+                try:
+                    connection.sock.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass
+            raise
+        finally:
+            connection.close()
+        if "error" in got:
+            raise LLMError(f"the local language model did not answer ({type(got['error']).__name__})") from got["error"]
+        return got["code"], got["text"]
 
     def stream(self, purpose: str, system: str, user: str, on_text: Callable[[str], None] | None = None,
                max_tokens: int = 220, grammar: str | None = None) -> str:

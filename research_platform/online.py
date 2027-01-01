@@ -38,6 +38,40 @@ SERVICES: dict[str, dict[str, Any]] = {
         "extra": lambda m: {"reasoning": {"effort": "low", "exclude": True}, "provider": {"max_price": {"prompt": 0, "completion": 0}}},
         "data": "OpenRouter passes it to other companies, and some of those may train on it."},
 }
+# Automatic picks by fixed rules on the wording of the question. They follow the size and purpose of each model and
+# were not tuned or measured. Every list is an order of preference among Groq's models, and the services keep their order.
+ROUTES: dict[str, dict[str, Any]] = {
+    "private": {"why": "the question looks personal, and those stay on this computer", "first": None},
+    "technical": {"why": "the question is about programming or mathematics", "first": "qwen/qwen3.8-27b"},
+    "lookup": {"why": "the question is a short factual one, which a small, quick model can answer", "first": "openai/gpt-oss-20b"},
+    "evidence": {"why": "the question needs evidence to be weighed or explained, which suits the largest model", "first": "openai/gpt-oss-120b"},
+}
+_PERSON = re.compile(r"(?<!type )(?<!war )(?<!stage )\b(i|i'm|i've|me|my|mine|myself)\b", re.I)      # any such word counts
+_GROUP = re.compile(r"\b(we|our|ours)\b", re.I)      # these count together with a sensitive word
+_SENSITIVE = re.compile(
+    r"\b(diagnos\w*|symptom\w*|disease|illness|sick|pain|pregnan\w*|medic\w*|tablets?|pills?|dose|doctor|hospital|therap\w*|depress\w*|anxi\w*|"
+    r"suicid\w*|cancer|diabet\w*|hiv|period|salary|bank|loans?|debts?|tax\w*|credit|insurance|lawyer|arrest\w*|police|court|divorc\w*|"
+    r"husband|wife|boyfriend|girlfriend|partner|parents?|mother|father|mom|dad|son|daughter|boss|address|phone|name|age)\b", re.I)
+_IDENTIFIER = re.compile(r"[\w.+-]+@[\w-]+\.\w+|(?<!\d)\+?\d(?:[ -]?\d){8,}(?!\d)|\b(password|passport|aadhaar|account number|card number)\b.*\d", re.I)
+_TECHNICAL = re.compile(
+    r"\b(python|java|javascript|c\+\+|sql|html|css|source code|coding|programming|programmers?|algorithms?|compiler|regex|recursion|big o|"
+    r"math\w*|algebra|calculus|equations?|theorem|proof|prove|integrals?|derivatives?|matri(?:x|ces)|probability)\b", re.I)
+_LOOKUP = re.compile(r"^(who|when|where|which|what (?:is|are|was|were)|how (?:many|much|old|tall|long|far|big))\b", re.I)
+_WEIGH = re.compile(r"\b(compar\w*|versus|vs|than|better|worse|best|effects?|impacts?|causes?|why|risks?|benefits?|evidence|difference|between)\b", re.I)
+
+
+def route(question: str, deep: bool = False) -> str:
+    """Which kind of question this is. The page has no menu to keep a question on this computer, so anything that
+    might be personal counts as private, even when that means a slower answer."""
+    if _IDENTIFIER.search(question) or _PERSON.search(question) or (_GROUP.search(question) and _SENSITIVE.search(question)):
+        return "private"
+    if _TECHNICAL.search(question):
+        return "technical"
+    if not deep and _LOOKUP.match(question.strip()) and len(question.split()) <= 10 and not _WEIGH.search(question):
+        return "lookup"
+    return "evidence"
+
+
 _resting: dict[tuple[str, str], float] = {}     # (service, model): when it may be tried again
 _free: dict[str, Any] = {"at": 0.0, "models": []}
 _lock = threading.Lock()
@@ -93,16 +127,32 @@ def fits(value: Any, schema: dict) -> bool:
 
 
 class FreeLLM(LocalLLM):
-    """The same `ask` and `stream` as LocalLLM. choice is "auto", one service's id, or "local"."""
+    """The same `ask` and `stream` as LocalLLM. choice is "auto", one service's id, or "local".
 
-    def __init__(self, settings: Settings, choice: str = "auto"):
+    With "auto" and a question, the kind of question decides which model is asked first.
+    """
+
+    def __init__(self, settings: Settings, choice: str = "auto", question: str = "", deep: bool = False):
         super().__init__(settings)
         self.choice = choice
+        self.kind = route(question, deep) if choice == "auto" and question else None
+        self._told = False
         self.on_note: Callable[[str], None] | None = None      # told when a service is skipped
 
     def _services(self) -> list[str]:
+        if self.kind == "private":
+            return []
         chosen = list(SERVICES) if self.choice == "auto" else [self.choice] if self.choice in SERVICES else []
         return [s for s in chosen if key(s) and s not in _closed]
+
+    def _ordered(self, models: list[str]) -> list[str]:
+        """The model that suits the question first, and then the others in their usual order."""
+        first = ROUTES[self.kind]["first"] if self.kind else None
+        return sorted(models, key=lambda m: m != first)
+
+    def picked(self) -> dict[str, str] | None:
+        """What Automatic decided, for the report. None when the reader chose the model."""
+        return {"kind": self.kind, "why": ROUTES[self.kind]["why"], "first": ROUTES[self.kind]["first"] or self.s.llm_file} if self.kind else None
 
     def available(self) -> bool:
         return bool(self._services()) or super().available()
@@ -137,10 +187,13 @@ class FreeLLM(LocalLLM):
     def _online(self, purpose: str, system: str, user: str, extra: dict, read: Callable[[str], Any],
                 on_text: Callable[[str], None] | None = None) -> tuple[bool, Any]:
         """(True, answer) from the first free model that gives one, or (False, None)."""
+        if self.kind and not self._told:
+            self._told = True
+            self._note(f"Automatic model choice: {ROUTES[self.kind]['why']}.")
         for service in self._services():
             s, secret = SERVICES[service], key(service)
             try:
-                models = s["models"] or _openrouter_models()
+                models = self._ordered(s["models"] or _openrouter_models())
             except LLMError as e:
                 self._note(f"{e}.")
                 continue

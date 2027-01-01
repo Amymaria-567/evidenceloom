@@ -88,6 +88,37 @@ def test_verification_statuses_confidence_and_gaps(settings):
     assert "contradict" in v.gaps(g)["SQ1"]
 
 
+def test_yes_or_no_questions_are_read_as_statements():
+    from research_platform.agents import statement
+    assert statement("Does tea help people sleep?") == "Tea help people sleep."
+    assert statement("is the earth flat") == "The earth flat."
+    for other in ("Why is the sky blue?", "Is tea or coffee better?", "How does tea work?", "Does it?"):
+        assert statement(other) is None
+
+
+def test_a_yes_and_a_no_conflict_however_they_are_worded(settings):
+    class Sides(FakeNLP):
+        def embed(self, texts):         # no two claims are similar enough to be compared with each other
+            return np.eye(64, dtype=np.float32)[[len(t) for t in texts]]
+
+        def nli(self, pairs):
+            return np.array([[.9, .05, .05] if "yes" in a else [.05, .05, .9] if "no" in a else [.05, .9, .05] for a, _ in pairs], dtype=np.float32).reshape(-1, 3)
+    def links(question, *texts):
+        g = ResearchGraph(question)
+        sq = g.add_subquestion(question, question)
+        for i, t in enumerate(texts):
+            g.add_claim(g.add_source(sq, source(f"s{i}", t)), sq, t, t, .9)
+        v = VerificationAgent(settings, Sides())
+        v.verify(g), v.verify(g)        # a second round must not add the same links again
+        return {frozenset(e[:2]) for e in g.edges("contradicts")}, len(list(g.edges("contradicts")))
+    assert links("Does tea help sleep?", "yes it helps", "no it does not", "tea is a plant") == ({frozenset({"C1", "C2"})}, 1)
+    assert links("Does tea help sleep?", "yes it helps", "yes, a lot")[1] == 0
+    assert links("Does tea help sleep?", "the belief that yes, it helps", "no it does not")[1] == 0
+    assert links("Does tea help sleep?", "a group has claimed that yes, it helps", "no it does not")[1] == 0
+    assert links("Does tea help sleep?", "yes it helps", "no: a negative association with sleep loss")[1] == 0
+    assert links("How does tea work?", "yes it helps", "no it does not")[1] == 0
+
+
 def test_same_authors_are_not_independent(settings):
     g = ResearchGraph("q")
     sq = g.add_subquestion("q", "q")
@@ -267,7 +298,7 @@ def reply(content, finish="stop", ok=True):
 def test_llm_answers_and_errors(settings, monkeypatch):
     llm = LocalLLM(settings)
     answers = [reply('{"a": 1}'), reply("{", "stop"), reply("x", "length"), reply("", ok=False)]
-    monkeypatch.setattr("research_platform.llm.requests.post", lambda *a, **k: answers.pop(0))
+    monkeypatch.setattr(LocalLLM, "_send", lambda self, body: (lambda r: (200 if r.ok else 500, json.dumps(r.json()) if r.ok else r.text))(answers.pop(0)))
     assert llm.ask("t", "s", "u", {"type": "object"}) == {"a": 1}
     assert llm.calls[0]["output_tokens"] == 7
     for _ in range(3):
@@ -309,6 +340,36 @@ def test_a_wrong_citation_is_replaced_by_the_claim_that_supports_the_sentence(se
     assert (s["claims"], s["first_cited"], s["supported"]) == (["C2"], ["C1"], True)
     [s] = CitationAgent(settings, FakeNLP()).check(g, draft, correct=False)["summary"]
     assert s["claims"] == ["C1"] and not s["supported"]
+
+
+def test_unsupported_sentences_are_reworded_or_left_out(settings):
+    g = graph_with("coffee raises it", "coffee lowers sleep")
+    VerificationAgent(settings, FakeNLP()).verify(g)
+    draft = {"summary": [{"text": "Coffee raises it.", "claims": ["C1"]}, {"text": "It cures all.", "claims": ["C1"]},
+                         {"text": "It is magic.", "claims": ["C2"]}], "sections": []}
+    seen = []
+    def rewrite(question, weak):
+        seen.extend(weak)
+        return ["Coffee raises it a lot [1].", "Coffee is still magic."]
+    r = CitationAgent(settings, FakeNLP()).check(g, draft, rewrite=rewrite)
+    assert seen == [("It cures all.", "coffee raises it"), ("It is magic.", "coffee lowers sleep")]
+    assert [s["text"] for s in r["summary"]] == ["Coffee raises it.", "Coffee raises it a lot."] and all(s["supported"] for s in r["summary"])
+    assert r["summary"][1]["first_text"] == "It cures all." and [s["text"] for s in r["dropped"]] == ["It is magic."]
+    assert len(r["references"]) == 1 and [s["supported"] for s in r["drafted"]] == [True, False, False]
+    # When nothing passes, the answer quotes a source.
+    r = CitationAgent(settings, FakeNLP()).check(g, {"summary": draft["summary"][2:], "sections": []}, rewrite=lambda q, w: [""])
+    assert r["summary"][0]["text"] == "coffee lowers sleep" and r["summary"][0]["quoted"] and len(r["references"]) == 1
+
+
+def test_parts_can_be_switched_off(settings):
+    from dataclasses import replace
+    g = graph_with("coffee raises it", "coffee lowers it")
+    VerificationAgent(replace(settings, without=("contradictions",)), FakeNLP()).verify(g)
+    assert not list(g.edges("contradicts")) and g.node("C1")["status"] == "single-source"
+    s = replace(quick_settings(settings), without=("planning",))
+    g = ResearchGraph("Does tea help sleep?")
+    PlanningAgent(s, None, None).plan(g)       # no subject is chosen, so no model is needed
+    assert "wikipedia" in g.node("Q")["providers"] and g.node("Q")["subject"] is None
 
 
 TABLE = """<h2>Deaths</h2><table class="wikitable"><caption>Table 4. Deaths by energy source</caption>
@@ -448,6 +509,74 @@ def test_free_models_are_tried_in_turn_and_keys_stay_private(settings, monkeypat
     assert llm.ask("x", "s", "u", obj(other=STR)) == ("local", "u")     # no online answer has the right form
 
 
+def test_a_long_local_answer_can_be_interrupted(settings):
+    import threading, time
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from research_platform.llm import LLMError, LocalLLM
+    slow = threading.Event()
+
+    class Model(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            if slow.is_set():
+                time.sleep(3)
+            reply = json.dumps({"choices": [{"finish_reason": "stop", "message": {"content": "fine"}}], "usage": {"prompt_tokens": 3}}).encode()
+            try:
+                self.send_response(200); self.send_header("Content-Length", str(len(reply))); self.end_headers(); self.wfile.write(reply)
+            except OSError:
+                pass
+        def log_message(self, *a): pass
+    server = HTTPServer(("127.0.0.1", 0), Model)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    settings.llm_url = f"http://127.0.0.1:{server.server_port}"
+    llm = LocalLLM(settings)
+    assert llm.ask("x", "s", "u") == "fine" and llm.calls[0]["input_tokens"] == 3
+    class Wanted(Exception): pass
+    def interrupt(): raise Wanted
+    slow.set()
+    llm.interrupt, start = interrupt, time.time()
+    with pytest.raises(Wanted):
+        llm.ask("x", "s", "u")
+    assert time.time() - start < 2 and not LocalLLM._lock.locked()
+    server.shutdown(); server.server_close()
+    llm.interrupt = None
+    with pytest.raises(LLMError):
+        llm.ask("x", "s", "u")
+
+
+def test_automatic_picks_a_model_by_the_question(settings, monkeypatch, tmp_path):
+    from research_platform import online
+    for question, kind in {
+            "Is it safe to take my diabetes tablets with coffee?": "private", "I am pregnant, can I eat papaya?": "private",
+            "How can I learn Python?": "private", "Can we get our loan cancelled?": "private", "How do we measure our universe?": "evidence",
+            "Who owns the number +91 98765 43210?": "private", "Can someone@example.com be traced?": "private",
+            "Is type I diabetes inherited?": "evidence", "Did World War I cause the 1918 flu to spread?": "evidence", "Do US tax cuts raise growth?": "evidence",
+            "How does recursion work in Python?": "technical", "Who invented the telephone?": "lookup", "What is the population of India?": "lookup",
+            "What is the population of India compared with China?": "evidence", "What are the effects of caffeine?": "evidence",
+            "Does coffee reduce the risk of type 2 diabetes?": "evidence", "do ai can cause wars": "evidence"}.items():
+        assert online.route(question) == kind, question
+    assert online.route("Who invented the telephone?", deep=True) == "evidence"
+    monkeypatch.setattr(online, "KEYS", tmp_path)
+    monkeypatch.setattr(online, "_resting", {})
+    monkeypatch.setattr(online, "_closed", {})
+    (tmp_path / "groq.txt").write_text("gsk_" + "a1" * 20, encoding="utf-8")
+    sent, notes = [], []
+    def post(url, secret, body, on_text):
+        sent.append(body["model"])
+        if len(sent) == 1:
+            raise ValueError
+        return "Yes. [1]", 0.0
+    monkeypatch.setattr(online.FreeLLM, "_post", staticmethod(post))
+    llm = online.FreeLLM(settings, "auto", "Who invented the telephone?")
+    llm.on_note = notes.append
+    assert llm.stream("answer", "s", "u") == "Yes. [1]"
+    assert sent == ["openai/gpt-oss-20b", "openai/gpt-oss-120b"]        # the usual order follows when the first pick fails
+    assert notes[0].startswith("Automatic model choice") and llm.picked()["first"] == "openai/gpt-oss-20b"
+    private = online.FreeLLM(settings, "auto", "Is my salary taxed?")
+    assert private._online("x", "s", "u", {}, str) == (False, None) and len(sent) == 2       # nothing left this computer
+    assert online.FreeLLM(settings, "groq", "Is my salary taxed?").picked() is None         # the reader's own choice is followed
+
+
 def test_online_answers_with_odd_citations_and_closed_accounts(settings, monkeypatch, tmp_path):
     from research_platform import online
     from research_platform.agents import SynthesisAgent
@@ -510,3 +639,17 @@ def test_evaluation_repeats_answers_made_without_openalex(settings, monkeypatch,
     assert [r["system"] for r in saved] == e.SYSTEMS and not any("error" in r for r in saved)
     e.run(1, settings, None)        # everything is done, so nothing is asked again
     assert len(calls) == 4
+
+
+def test_labels_are_saved_and_the_verdict_stays_hidden(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    from research_platform import server
+    monkeypatch.setattr(server, "LABELS", tmp_path)
+    (tmp_path / "label_pairs.json").write_text(json.dumps([{"id": "P1", "question": "Q?", "a": "one", "b": "two"}]), encoding="utf-8")
+    page = TestClient(server.app)
+    assert page.post("/api/labels", json={"id": "P1", "label": "conflict"}).json() == {"done": 1}
+    assert page.post("/api/labels", json={"id": "P1", "label": "agree"}).json() == {"done": 1}      # changing an answer
+    assert page.post("/api/labels", json={"id": "P9", "label": "agree"}).status_code == 404
+    assert page.post("/api/labels", json={"id": "P1", "label": "maybe"}).status_code == 422
+    assert page.get("/api/labels").json() == {"pairs": [{"id": "P1", "question": "Q?", "a": "one", "b": "two"}], "labels": {"P1": "agree"}}
+    assert "Statement A" in page.get("/label").text

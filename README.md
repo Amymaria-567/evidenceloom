@@ -35,19 +35,34 @@ Add `--no-llm` to run without the language model. Reports then quote sources wor
 3. **Verification agent** pairs similar claims from independent sources using BERT-type sentence
    embeddings, then uses a natural language inference (NLI) model to decide whether each pair
    agrees or conflicts. Embeddings alone are not enough, because opposite statements about the
-   same thing also score as similar.
+   same thing also score as similar. For a question that can be answered with yes or no, a conflict means
+   that one source says yes and another says no, so each claim is also compared with the question itself.
 4. **Orchestrator** searches once more for any sub-question with too little evidence, no
    agreement between sources, or a conflict.
 5. **Synthesis agent** writes the report from the claims.
-6. **Citation agent** removes sentences with no valid citation, flags sentences their evidence
-   does not support, and numbers the references.
+6. **Citation agent** removes sentences with no valid citation. A sentence that its evidence does not support is
+   reworded once, and left out if it still fails. If nothing is left, the answer quotes the closest source.
+   Then the agent numbers the references.
 
 All agents share one research graph (`research_platform/graph.py`), which the web page draws.
 
 ## Free online language models (optional)
 
-The page has a **Language model** menu. "Automatic" tries the online services that have a key, in the order below,
-and uses the local model when none of them answers. Create a free key and paste it, alone, into its file in the
+EvidenceLoom picks a model for each question from its wording:
+
+| Question | First choice |
+| --- | --- |
+| Might be personal: uses a word such as I or my, or holds an email address or a long number | The local model, and nothing goes to an online model |
+| Programming or mathematics | Qwen on Groq |
+| Short factual question, such as who, when or how many (Quick mode) | The small gpt-oss model on Groq |
+| Everything else, and every other Deep report | The large gpt-oss model on Groq |
+
+If the first choice is busy or at its limit, the other online models follow in the order below, and then the local model.
+Each report says which model wrote it and why it was picked. These are fixed rules that were not measured, and they can
+miss a personal question, for example one that names another person. To keep every question on the local model, remove the
+key files.
+
+To use online models, create a free key and paste it, alone, into its file in the
 `evidenceloom-keys` folder of your user folder. Refresh the page afterwards.
 
 | Service | Where to get a key | File |
@@ -56,8 +71,7 @@ and uses the local model when none of them answers. Create a free key and paste 
 | Google Gemini | https://aistudio.google.com/apikey | `gemini.txt` |
 | OpenRouter | https://openrouter.ai/settings/keys | `openrouter.txt` |
 
-- An online model receives your question and the quoted source text. Don't include private details, or choose the
-  local model for them. When a free limit is reached, the local model writes the answer.
+- An online model receives your question and the quoted source text. Don't include private details. When a free limit is reached, the local model writes the answer.
 - Groq says it does not normally keep what you send. On the free tier, Google may use what you send to improve its
   products, and people may read it. OpenRouter passes it to other companies, and some of those may train on it.
 - Stay on the free plans and add no payment card. With a card on the account, the same key can cost money.
@@ -89,7 +103,20 @@ Settings are in `research_platform/config.py` and can be changed through a `.env
 .\.venv\Scripts\python.exe -m evaluation.end_to_end --n 20
 ```
 
-Results are written to `evaluation/results`. The two evaluation scripts need the SciFact, PubMedQA and
+The second comparison uses 40 other questions, and also switches off one part of the platform at a time:
+
+```powershell
+.\.venv\Scripts\python.exe -m evaluation.improved
+```
+
+A person labels pairs of statements at `http://127.0.0.1:8000/label` while the platform runs. Afterwards this
+compares the contradiction check with the labels:
+
+```powershell
+.\.venv\Scripts\python.exe -m evaluation.labelled_pairs score
+```
+
+Results are written to `evaluation/results`. The comparison and verification scripts need the SciFact, PubMedQA and
 BoolQ test sets in `evaluation/datasets`. Download them once with:
 
 ```powershell
@@ -105,4 +132,5 @@ BoolQ test sets in `evaluation/datasets`. Download them once with:
   no abstract. A free OpenAlex key, saved in `data/openalex_key.txt`, raises the limit.
 - The web search is small and free, so it can miss good pages, and the answer is then weak. Look for "weak support".
 - One question runs at a time. A waiting question shows what is running, and either can be stopped.
+- 0 contradictions means that none were found among the claims of that report, not that all sources agree.
 - Agreement between sources is not proof. Two sources can repeat the same mistake.

@@ -10,6 +10,7 @@ import time
 import uuid
 import webbrowser
 from contextlib import contextmanager
+from typing import Literal
 from pathlib import Path
 
 import requests
@@ -30,8 +31,9 @@ settings = Settings()
 nlp = NLP(settings)
 jobs: dict[str, dict] = {}
 _one_at_a_time = threading.Lock()
-_last_used = 0.0        # when somebody last opened the page or asked a question
-IDLE = 600              # seconds without use before the evaluation goes on
+_labelling = threading.Lock()
+_last_used = 0.0        # when somebody last asked a question. Opening the page does not count.
+IDLE = 120              # seconds after a question before the evaluation goes on
 _model_server = None
 ADDRESS = "http://127.0.0.1:8000"
 
@@ -102,12 +104,14 @@ def _work(job_id: str, question: str, deep: bool, model: str = "local") -> None:
         _busy(job_id, question, job["background"])
         try:
             _ensure_model()
-            orchestrator = Orchestrator(settings if deep else quick_settings(settings), nlp, FreeLLM(settings, model))
+            llm = FreeLLM(settings, model, question, deep)
+            orchestrator = Orchestrator(settings if deep else quick_settings(settings), nlp, llm)
             def check():
                 if job["cancel"]:
                     raise _Cancelled
                 if job["background"]:
                     _give_way()
+            llm.interrupt = check       # also during a long answer, so that nobody waits for a background run
             def note(event):
                 check()
                 job["events"].append(event)
@@ -115,7 +119,7 @@ def _work(job_id: str, question: str, deep: bool, model: str = "local") -> None:
                 check()
                 job["partial"].update(part)
             result = orchestrator.run(question, note, job_id, grow)
-            result["test"] = job["background"]
+            result["test"], result["picked"] = job["background"], llm.picked()
             orchestrator.save(result)
             job["state"] = "done"
         except _Paused:
@@ -138,7 +142,7 @@ def _work(job_id: str, question: str, deep: bool, model: str = "local") -> None:
 
 @contextmanager
 def _evaluation_turn():
-    """Runs only while nobody is using the page."""
+    """Runs only while no question from the page is waiting, running or just answered."""
     while True:
         while time.time() - _last_used < IDLE or any(j["state"] in ("queued", "running") for j in list(jobs.values())):
             time.sleep(1)
@@ -153,8 +157,9 @@ def _evaluation_turn():
                 return
 
 
-def _evaluate(n: int) -> None:
-    from evaluation.end_to_end import run as evaluate
+def _evaluate(n: int, which: str) -> None:
+    from importlib import import_module
+    evaluate = import_module(f"evaluation.{which}").run
     _warm_up()
     while True:
         try:
@@ -164,18 +169,55 @@ def _evaluate(n: int) -> None:
             time.sleep(600)
 
 
-def _unfinished() -> bool:
+def _unfinished() -> str | None:
     """An evaluation that was cut short, for example by a restart, goes on when the platform is opened again."""
     results = Path(__file__).parent.parent / "evaluation" / "results"
-    return (results / "end_to_end.jsonl").exists() and not (results / "end_to_end_summary.json").exists()
+    return next((n for n in ("end_to_end", "improved") if (results / f"{n}.jsonl").exists() and not (results / f"{n}_summary.json").exists()), None)
 
 
 @app.get("/")
 def page() -> HTMLResponse:
-    global _last_used
-    _last_used = time.time()
     text = (Path(__file__).parent / "static" / "index.html").read_text(encoding="utf-8")
     return HTMLResponse(text.replace("EvidenceLoom", html.escape(settings.app_name)))
+
+
+LABELS = Path(__file__).parent.parent / "evaluation" / "results"
+
+
+class Label(BaseModel):
+    id: str = Field(max_length=20)
+    label: Literal["conflict", "agree", "neither"]
+
+
+def _read_labels(name: str, empty):
+    path = LABELS / name
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else empty
+
+
+@app.get("/label")
+def label_page() -> HTMLResponse:
+    """Where a person says which pairs of statements conflict, for the test of the contradiction check."""
+    return HTMLResponse((Path(__file__).parent / "static" / "label.html").read_text(encoding="utf-8"))
+
+
+@app.get("/api/labels")
+def labels() -> dict:
+    """The pairs in a mixed order and the labels so far. What the platform makes of a pair is not sent."""
+    given = _read_labels("human_labels.json", {})
+    return {"pairs": _read_labels("label_pairs.json", []), "labels": {k: v["label"] for k, v in given.items()}}
+
+
+@app.post("/api/labels")
+def save_label(new: Label) -> dict:
+    with _labelling:
+        if new.id not in {p["id"] for p in _read_labels("label_pairs.json", [])}:
+            raise HTTPException(404, "no such pair")
+        given = _read_labels("human_labels.json", {})
+        given[new.id] = {"label": new.label, "at": time.strftime("%Y-%m-%d %H:%M:%S")}
+        part = LABELS / "human_labels.part"
+        part.write_text(json.dumps(given, indent=1), encoding="utf-8")
+        part.replace(LABELS / "human_labels.json")      # a crash can never leave half a file
+    return {"done": len(given)}
 
 
 @app.get("/api/status")
@@ -285,9 +327,10 @@ def main() -> None:
     if show:
         threading.Timer(3, webbrowser.open, [ADDRESS]).start()
     print(f"Open {ADDRESS} in your browser. Close this window to stop the platform.")
-    if "--evaluate" in sys.argv or _unfinished():
+    asked = "end_to_end" if "--evaluate" in sys.argv else "improved" if "--evaluate-improved" in sys.argv else None
+    if which := asked or _unfinished():
         n = int(sys.argv[sys.argv.index("--evaluate") + 1]) if "--evaluate" in sys.argv else 20
-        threading.Thread(target=_evaluate, args=(n,), daemon=True).start()
+        threading.Thread(target=_evaluate, args=(n, which), daemon=True).start()
     else:
         threading.Thread(target=_warm_up, daemon=True).start()
     try:

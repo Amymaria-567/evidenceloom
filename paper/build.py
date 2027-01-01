@@ -26,7 +26,7 @@ NAMES = {"word overlap": "Word overlap", "embedding similarity": "Embedding simi
          "embedding + NLI (tuned)": "Embedding + NLI, tuned", "embedding + NLI (platform defaults)": "Embedding + NLI, defaults"}
 FIGURES = {"fig.architecture": ("architecture.png", "The agents and the shared research graph. Dashed arrows run only in Deep mode."),
            "fig.graph": ("knowledge_graph.png", "The knowledge graph that the interface draws for one Deep report.")}
-AUTHOR = ["Amy Maria Mathew", "[Department]", "[College or university]", "[City, country]", "[Email]"]
+AUTHOR = ["Amy Maria Mathew", "[Department]", "[College or university]", "[City, country]", "[Email]", "[Co-authors and guide, if any]"]
 GAP = "[To be added from the comparison results]"
 ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 COLUMN = 88.0       # width of one text column in mm
@@ -44,13 +44,14 @@ def curly(text: str) -> str:
 
 
 def with_ci(value: float, ci: list[float]) -> str:
-    return f"{value:.2f}<br/>[{ci[0]:.2f},\u00a0{ci[1]:.2f}]"
+    value, low, high = (x + 1e-9 for x in (value, *ci))      # 0.725 is written as 0.73, as in the text
+    return f"{value:.2f}<br/>[{low:.2f},\u00a0{high:.2f}]"
 
 
 def values() -> dict[str, str]:
     s, q = Settings(), quick_settings(Settings())
     out = {"sim": f"{s.similarity_threshold:.2f}", "nli": f"{s.nli_threshold:.2f}", "support": f"{s.support_threshold:.2f}",
-           "papers": s.papers_opened_for_tables, "quicktables": q.table_claims_per_subquestion, "deeptables": s.table_claims_per_subquestion}
+           "papers": s.papers_opened_for_tables, "quickpairs": q.max_pairs_per_subquestion, "deeppairs": s.max_pairs_per_subquestion, "quicktables": q.table_claims_per_subquestion, "deeptables": s.table_claims_per_subquestion}
     v = json.loads((RESULTS / "verification.json").read_text(encoding="utf-8"))
     m, default = v["methods"], v["methods"]["embedding + NLI (platform defaults)"]["per_class"]
     percent = lambda x: f"{100 * x:.0f}%"
@@ -153,7 +154,7 @@ class Paper:
         """Add the text of an HTML node to a paragraph, with bold, italic and marked gaps."""
         for child in node.children if hasattr(node, "children") else [node]:
             if isinstance(child, NavigableString):
-                for part in re.split(r"(\[(?:To be|Department|College|City|Email)[^\]]*\])", curly(re.sub(r"[ \t\r\n]+", " ", str(child)))):
+                for part in re.split(r"(\[(?:To be|Department|College|City|Email|Co-authors)[^\]]*\])", curly(re.sub(r"[ \t\r\n]+", " ", str(child)))):
                     if part:
                         r = p.add_run(part)
                         r.bold, r.italic = bold, italic
